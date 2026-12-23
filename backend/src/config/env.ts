@@ -9,6 +9,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(5552),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   MIKMOK_PASSWORD: z.string().min(1).default("changeme"),
+  MIKMOK_COOKIE_SECURE: z.enum(["0", "1"]).optional(),
   REMOTE_SOURCE_SECRET: z.string().optional(),
   ALLOWED_MOUNT_ROOTS: z.string().default("/mounts"),
   SESSION_TTL_DAYS: z.coerce.number().positive().default(7),
@@ -22,6 +23,8 @@ const parsed = envSchema.parse(process.env);
 
 export const env = {
   ...parsed,
+  cookieSecure:
+    parsed.MIKMOK_COOKIE_SECURE === undefined ? parsed.NODE_ENV === "production" : parsed.MIKMOK_COOKIE_SECURE === "1",
   remoteSourceSecret: parsed.REMOTE_SOURCE_SECRET?.trim() || parsed.MIKMOK_PASSWORD,
   transcodeEnabled: parsed.TRANSCODE_ENABLED === "1" || parsed.TRANSCODE_ENABLED === "true",
   allowedMountRoots: parsed.ALLOWED_MOUNT_ROOTS.split(",").map((value) => value.trim()).filter(Boolean)

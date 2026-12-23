@@ -1,0 +1,41 @@
+services:
+  mikmok:
+    image: jayvzh/mikmok:latest
+    container_name: fn-mikmok
+    restart: unless-stopped
+    ports:
+      - "${wizard_app_port:-5552}:5552"
+    volumes:
+      - ${TRIM_PKGVAR}/data:/app/backend/data
+      - ${TRIM_PKGVAR}/uploads:/app/backend/uploads
+      - ${wizard_media_dir:-${TRIM_PKGVAR}/media}:/mounts:ro
+    environment:
+      - TZ=${wizard_app_tz:-Asia/Shanghai}
+      # 飞牛默认通过 HTTP 访问，仅对该部署关闭 Secure Cookie，避免浏览器丢弃登录会话。
+      - NODE_ENV=production
+      - MIKMOK_COOKIE_SECURE=0
+      - HOST=0.0.0.0
+      - PORT=5552
+      - CORS_ORIGIN=http://localhost:${wizard_app_port:-5552}
+      - MIKMOK_PASSWORD=${wizard_app_password}
+      - ALLOWED_MOUNT_ROOTS=/mounts
+      - SESSION_TTL_DAYS=${wizard_session_ttl_days:-7}
+      - MAX_UPLOAD_SIZE_MB=${wizard_max_upload_mb:-500}
+      - TRANSCODE_ENABLED=${wizard_transcode_enabled:-1}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5552/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -48,6 +48,21 @@ After startup:
 
 ## Docker Deployment
 
+### fnOS (FPK package)
+
+The repository includes an fnOS packaging project under `packaging/fnos/`; the built artifact is written to `dist/fpk/fn-mikmok-<version>-fnos-all.fpk`.
+
+1. Open fnOS "App Center → Manual Install" and select the `.fpk` package, then configure the wizard:
+   - **Web port**: default `5552`
+   - **Access password**: required (6-64 characters); also used as the encryption key for MyTube remote-source credentials
+   - **Media directory**: absolute path of a NAS video folder (e.g. `/vol1/1000/Video`), mounted read-only to `/mounts`; leave empty to use the `media` folder inside the app data directory
+   - **Timezone**: default `Asia/Shanghai`
+   - **Advanced options**: auto transcode, max upload size, session TTL
+2. Open "MikMok" from the fnOS desktop. The first start scans `/mounts` automatically; paths registered in the `Folders` page are container paths (e.g. `/mounts/travel-shorts`).
+3. App data (SQLite index, playback state, uploaded videos, thumbnails, transcoded output) lives in the app data directory. Saving settings rebuilds the container automatically; uninstalling lets you keep or delete app data, and never touches the external media directory.
+
+### Docker Compose
+
 ```bash
 docker compose -f stacks/docker-compose.yml up -d
 ```

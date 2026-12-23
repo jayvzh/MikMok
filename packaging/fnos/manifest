@@ -1,0 +1,14 @@
+appname               = fn-mikmok
+version               = 0.2.1
+display_name          = MikMok
+desc                  = 自托管短视频应用。支持挂载 NAS 视频目录、上传视频，并以全屏竖屏 Feed 浏览本地与 MyTube 远程视频库。
+platform              = all
+os_min_version        = 1.1.8
+source                = thirdparty
+maintainer            = jayvzh
+maintainer_url        = https://github.com/jayvzh/MikMok
+distributor           = jayvzh
+distributor_url       = https://github.com/jayvzh/MikMok
+desktop_uidir         = ui
+desktop_applaunchname = fn-mikmok.Application
+disable_authorization_path = true

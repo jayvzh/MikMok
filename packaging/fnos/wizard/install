@@ -1,0 +1,131 @@
+[
+    {
+        "stepTitle": "MikMok - 基础配置",
+        "items": [
+            {
+                "type": "text",
+                "field": "wizard_app_port",
+                "label": "Web 访问端口",
+                "initValue": "5552",
+                "helpText": "MikMok Web 页面的访问端口（宿主机端口，映射到容器内 5552）。如 5552 已被占用可改为其他端口。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入 Web 访问端口"
+                    },
+                    {
+                        "pattern": "^[0-9]+$",
+                        "message": "端口号必须是数字"
+                    }
+                ]
+            },
+            {
+                "type": "password",
+                "field": "wizard_app_password",
+                "label": "访问密码",
+                "initValue": "",
+                "helpText": "MikMok 的访问密码（6-64 位）。该密码同时作为 MyTube 远程来源凭据的加密密钥，请妥善保存；修改密码后已保存的远程来源凭据需要重新填写。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入访问密码"
+                    },
+                    {
+                        "pattern": "^.{6,64}$",
+                        "message": "访问密码长度必须为 6-64 位"
+                    }
+                ]
+            },
+            {
+                "type": "text",
+                "field": "wizard_media_dir",
+                "label": "媒体目录（可选）",
+                "initValue": "",
+                "helpText": "NAS 上存放视频的文件夹绝对路径，例如 /vol1/1000/Video。该目录会以只读方式挂载到容器 /mounts，首次启动时由 MikMok 自动扫描并生成索引与缩略图。留空则使用应用数据目录下的 media 文件夹（可通过上传功能添加视频，但无法读取 NAS 上其他共享文件夹）。"
+            },
+            {
+                "type": "text",
+                "field": "wizard_app_tz",
+                "label": "时区",
+                "initValue": "Asia/Shanghai",
+                "helpText": "容器时区，用于日志时间与页面展示，例如 Asia/Shanghai 或 UTC。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入时区"
+                    },
+                    {
+                        "pattern": "^[A-Za-z0-9_+/-]+$",
+                        "message": "时区格式不正确，例如 Asia/Shanghai"
+                    }
+                ]
+            },
+            {
+                "type": "tips",
+                "helpText": "<strong>部署前必读：</strong><br>1. 媒体目录只读挂载到 <strong>/mounts</strong>，在 MikMok 的 Folders 页面中填写的是容器内路径（如 <strong>/mounts/travel-shorts</strong>），不是 NAS 宿主机路径。<br>2. 首次扫描会调用 ffprobe 提取元数据并生成缩略图，大目录耗时较长；此时健康检查仍会正常运行。<br>3. 上传的视频、缩略图、转码产物与 SQLite 索引保存在应用数据目录；卸载时可选择保留或删除，外部媒体目录不会被修改。<br>4. 建议在局域网内通过 http://NAS_IP:端口 访问；应用采用单用户密码校验，不建议直接将端口暴露到公网。"
+            }
+        ]
+    },
+    {
+        "stepTitle": "MikMok - 高级选项",
+        "items": [
+            {
+                "type": "radio",
+                "field": "wizard_transcode_enabled",
+                "label": "自动转码",
+                "initValue": "1",
+                "helpText": "开启后，浏览器无法直接播放的视频会自动转码为 MP4 并缓存到应用数据目录；关闭可节省 NAS CPU，但部分视频可能无法播放。",
+                "options": [
+                    {
+                        "label": "开启（推荐） - 不兼容视频自动转为 MP4",
+                        "value": "1"
+                    },
+                    {
+                        "label": "关闭 - 仅直播放行，节省 NAS CPU",
+                        "value": "0"
+                    }
+                ],
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请选择自动转码选项"
+                    }
+                ]
+            },
+            {
+                "type": "text",
+                "field": "wizard_max_upload_mb",
+                "label": "单个上传文件上限（MB）",
+                "initValue": "500",
+                "helpText": "MikMok 单个上传视频文件的最大大小，默认 500 MB。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入上传大小上限"
+                    },
+                    {
+                        "pattern": "^[0-9]+$",
+                        "message": "上传大小上限必须是数字"
+                    }
+                ]
+            },
+            {
+                "type": "text",
+                "field": "wizard_session_ttl_days",
+                "label": "登录会话有效期（天）",
+                "initValue": "7",
+                "helpText": "登录会话的保留天数，默认 7 天；容器重启后会话会失效，需要重新输入访问密码。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入会话有效期"
+                    },
+                    {
+                        "pattern": "^[0-9]+$",
+                        "message": "会话有效期必须是数字"
+                    }
+                ]
+            }
+        ]
+    }
+]

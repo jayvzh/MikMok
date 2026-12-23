@@ -48,6 +48,21 @@ npm run dev
 
 ## Docker 部署
 
+### 飞牛 fnOS（FPK 安装包）
+
+仓库包含 fnOS 打包工程（`packaging/fnos/`），构建产物位于 `dist/fpk/fn-mikmok-<版本>-fnos-all.fpk`。
+
+1. 打开飞牛「应用中心 → 手动安装」，选择 `.fpk` 安装包，按向导设置：
+   - **Web 访问端口**：默认 `5552`，如被占用可改为其他端口
+   - **访问密码**：必填（6-64 位），同时作为 MyTube 远程来源凭据的加密密钥
+   - **媒体目录**：NAS 上的视频文件夹绝对路径（如 `/vol1/1000/Video`），会只读挂载到容器 `/mounts`；留空则使用应用数据目录下的 `media` 文件夹
+   - **时区**：默认 `Asia/Shanghai`
+   - **高级选项**：自动转码、单个上传文件上限、登录会话有效期
+2. 安装完成后从飞牛桌面打开「MikMok」。首次启动会自动扫描 `/mounts`，`Folders` 页面里填写的是容器内路径（如 `/mounts/travel-shorts`）。
+3. 应用数据（SQLite 索引、观看进度、上传视频、缩略图与转码产物）保存在应用数据目录；修改端口、密码、媒体目录等配置后容器会自动重建生效；卸载时可选择保留或删除数据，外部媒体目录不会被删除。
+
+### Docker Compose
+
 ```bash
 docker compose -f stacks/docker-compose.yml up -d
 ```

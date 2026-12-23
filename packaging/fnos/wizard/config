@@ -1,0 +1,127 @@
+[
+    {
+        "stepTitle": "MikMok - 运行配置",
+        "items": [
+            {
+                "type": "text",
+                "field": "wizard_app_port",
+                "label": "Web 访问端口",
+                "initValue": "5552",
+                "helpText": "MikMok Web 页面的访问端口（宿主机端口）。保存后容器会自动重建以应用新端口。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入 Web 访问端口"
+                    },
+                    {
+                        "pattern": "^[0-9]+$",
+                        "message": "端口号必须是数字"
+                    }
+                ]
+            },
+            {
+                "type": "password",
+                "field": "wizard_app_password",
+                "label": "访问密码",
+                "initValue": "",
+                "helpText": "出于安全考虑不会回显当前密码，保存时请重新输入访问密码（6-64 位）。该密码同时作为 MyTube 远程来源凭据的加密密钥，修改后已保存的远程来源凭据需要重新填写。保存后容器会自动重建生效。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入访问密码"
+                    },
+                    {
+                        "pattern": "^.{6,64}$",
+                        "message": "访问密码长度必须为 6-64 位"
+                    }
+                ]
+            },
+            {
+                "type": "text",
+                "field": "wizard_media_dir",
+                "label": "媒体目录（可选）",
+                "initValue": "",
+                "helpText": "NAS 上存放视频的文件夹绝对路径，例如 /vol1/1000/Video，以只读方式挂载到容器 /mounts。留空则使用应用数据目录下的 media 文件夹。修改后容器会自动重建；已建立的挂载记录仍指向旧路径，需要在 Folders 页面重新注册新路径。"
+            },
+            {
+                "type": "text",
+                "field": "wizard_app_tz",
+                "label": "时区",
+                "initValue": "Asia/Shanghai",
+                "helpText": "容器时区，用于日志时间与页面展示，例如 Asia/Shanghai 或 UTC。保存后容器会自动重建生效。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入时区"
+                    },
+                    {
+                        "pattern": "^[A-Za-z0-9_+/-]+$",
+                        "message": "时区格式不正确，例如 Asia/Shanghai"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "stepTitle": "MikMok - 高级选项",
+        "items": [
+            {
+                "type": "radio",
+                "field": "wizard_transcode_enabled",
+                "label": "自动转码",
+                "initValue": "1",
+                "helpText": "关闭后只做直播放行，不再自动转码不兼容的视频；保存后容器会自动重建生效。",
+                "options": [
+                    {
+                        "label": "开启（推荐） - 不兼容视频自动转为 MP4",
+                        "value": "1"
+                    },
+                    {
+                        "label": "关闭 - 仅直播放行，节省 NAS CPU",
+                        "value": "0"
+                    }
+                ],
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请选择自动转码选项"
+                    }
+                ]
+            },
+            {
+                "type": "text",
+                "field": "wizard_max_upload_mb",
+                "label": "单个上传文件上限（MB）",
+                "initValue": "500",
+                "helpText": "MikMok 单个上传视频文件的最大大小，默认 500 MB。保存后容器会自动重建生效。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入上传大小上限"
+                    },
+                    {
+                        "pattern": "^[0-9]+$",
+                        "message": "上传大小上限必须是数字"
+                    }
+                ]
+            },
+            {
+                "type": "text",
+                "field": "wizard_session_ttl_days",
+                "label": "登录会话有效期（天）",
+                "initValue": "7",
+                "helpText": "登录会话的保留天数，默认 7 天。保存后容器会自动重建生效。",
+                "rules": [
+                    {
+                        "required": true,
+                        "message": "请输入会话有效期"
+                    },
+                    {
+                        "pattern": "^[0-9]+$",
+                        "message": "会话有效期必须是数字"
+                    }
+                ]
+            }
+        ]
+    }
+]

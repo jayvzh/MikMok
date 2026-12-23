@@ -1,0 +1,117 @@
+#!/bin/bash
+# 安装前检查：确认 Docker 环境可用，校验端口、访问密码、时区、媒体目录等向导参数。
+# 持久化目录由应用中心在安装阶段创建，这里不提前 mkdir，避免首次安装时父目录尚不可写。
+
+WEB_PORT_DEFAULT="5552"
+PKG_USER_DEFAULT="docker-fn-mikmok"
+
+log() {
+    printf '[fn-mikmok] %s\n' "$*"
+}
+
+fail() {
+    log "错误: $*"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "$*" >"${TRIM_TEMP_LOGFILE}"
+    fi
+    exit 1
+}
+
+port_listening() {
+    local port="$1"
+    if command -v ss >/dev/null 2>&1; then
+        ss -ltn 2>/dev/null | awk 'NR>1 {print $4}' | grep -Eq "[:.]${port}$"
+    elif command -v netstat >/dev/null 2>&1; then
+        netstat -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]${port}$"
+    else
+        return 1
+    fi
+}
+
+validate_port() {
+    local port="$1"
+    case "${port}" in
+    '' | *[!0-9]*) fail "Web 访问端口必须是 1-65535 之间的数字。" ;;
+    esac
+    [ "${#port}" -le 5 ] || fail "Web 访问端口必须是 1-65535 之间的数字。"
+    PORT_NUM=$((10#${port}))
+    if [ "${PORT_NUM}" -lt 1 ] || [ "${PORT_NUM}" -gt 65535 ]; then
+        fail "Web 访问端口必须是 1-65535 之间的数字。"
+    fi
+}
+
+validate_password() {
+    local password="$1"
+    [ -n "${password}" ] || fail "请输入访问密码。"
+    if [ "${#password}" -lt 6 ] || [ "${#password}" -gt 64 ]; then
+        fail "访问密码长度必须为 6-64 位。"
+    fi
+    if printf '%s' "${password}" | grep -q '[[:cntrl:]]'; then
+        fail "访问密码不能包含换行或控制字符。"
+    fi
+}
+
+validate_tz() {
+    local tz="$1"
+    if ! printf '%s' "${tz}" | grep -Eq '^[A-Za-z0-9_+/-]+$'; then
+        fail "时区格式不正确，例如 Asia/Shanghai。"
+    fi
+}
+
+validate_media_dir() {
+    local media_dir="$1"
+    [ -n "${media_dir}" ] || return 0
+    case "${media_dir}" in
+    /*) ;;
+    *) fail "媒体目录必须是绝对路径，例如 /vol1/1000/Video。" ;;
+    esac
+    case "${media_dir}" in
+    *:*) fail "媒体目录路径不能包含冒号，请检查路径：${media_dir}" ;;
+    esac
+    if [ "${media_dir}" = "/" ]; then
+        fail "媒体目录不能是根目录 /，请填写具体的视频文件夹路径。"
+    fi
+    [ -d "${media_dir}" ] || fail "媒体目录不存在或不是文件夹：${media_dir}"
+}
+
+validate_positive_int() {
+    local value="$1" label="$2" max="$3"
+    case "${value}" in
+    '' | *[!0-9]*) fail "${label}必须是正整数。" ;;
+    esac
+    [ "${#value}" -le 6 ] || fail "${label}数值过大。"
+    local num=$((10#${value}))
+    if [ "${num}" -lt 1 ] || [ "${num}" -gt "${max}" ]; then
+        fail "${label}必须在 1-${max} 之间。"
+    fi
+}
+
+validate_transcode() {
+    case "$1" in
+    0 | 1) ;;
+    *) fail "自动转码选项只能是 1（开启）或 0（关闭）。" ;;
+    esac
+}
+
+[ -n "${TRIM_APPDEST:-}" ] || fail "缺少 TRIM_APPDEST 环境变量，请在飞牛应用中心重新安装。"
+[ -n "${TRIM_PKGVAR:-}" ] || fail "缺少 TRIM_PKGVAR 环境变量，请在飞牛应用中心重新安装。"
+
+command -v docker >/dev/null 2>&1 || fail "未找到 docker 命令，请先在飞牛中启用 Docker 服务。"
+docker compose version >/dev/null 2>&1 || fail "未找到 docker compose 插件，请更新飞牛系统后重试。"
+
+PORT_NUM=""
+validate_port "${wizard_app_port:-${WEB_PORT_DEFAULT}}"
+validate_password "${wizard_app_password:-}"
+validate_tz "${wizard_app_tz:-Asia/Shanghai}"
+MEDIA_DIR="${wizard_media_dir:-}"
+validate_media_dir "${MEDIA_DIR}"
+validate_transcode "${wizard_transcode_enabled:-1}"
+validate_positive_int "${wizard_max_upload_mb:-500}" "单个上传文件上限（MB）" 102400
+validate_positive_int "${wizard_session_ttl_days:-7}" "登录会话有效期（天）" 3650
+
+if port_listening "${PORT_NUM}"; then
+    fail "Web 访问端口 ${PORT_NUM} 已被占用，请在向导中改为其他端口，或先停止占用该端口的程序（例如手动部署的 mikmok 容器）后重试。"
+fi
+
+log "安装前检查通过：Web 端口=${PORT_NUM}，时区=${wizard_app_tz:-Asia/Shanghai}，媒体目录=${MEDIA_DIR:-${TRIM_PKGVAR}/media（默认）}，自动转码=${wizard_transcode_enabled:-1}"
+exit 0

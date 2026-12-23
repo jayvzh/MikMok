@@ -1,0 +1,148 @@
+#!/bin/bash
+# 应用设置保存后：校验新配置，并在容器运行时重建容器以应用新端口、密码、媒体目录等配置。
+
+COMPOSE_FILE="${TRIM_APPDEST:-}/docker/docker-compose.yaml"
+PROJECT_NAME="${TRIM_APPNAME:-fn-mikmok}"
+SERVICE_NAME="mikmok"
+WEB_PORT_DEFAULT="5552"
+PKG_USER_DEFAULT="docker-fn-mikmok"
+
+log() {
+    printf '[fn-mikmok] %s\n' "$*"
+}
+
+fail() {
+    log "错误: $*"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "$*" >"${TRIM_TEMP_LOGFILE}"
+    fi
+    exit 1
+}
+
+compose() {
+    docker compose -p "${PROJECT_NAME}" -f "${COMPOSE_FILE}" "$@"
+}
+
+port_listening() {
+    local port="$1"
+    if command -v ss >/dev/null 2>&1; then
+        ss -ltn 2>/dev/null | awk 'NR>1 {print $4}' | grep -Eq "[:.]${port}$"
+    elif command -v netstat >/dev/null 2>&1; then
+        netstat -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]${port}$"
+    else
+        return 1
+    fi
+}
+
+validate_port() {
+    local port="$1"
+    case "${port}" in
+    '' | *[!0-9]*) fail "Web 访问端口必须是 1-65535 之间的数字。" ;;
+    esac
+    [ "${#port}" -le 5 ] || fail "Web 访问端口必须是 1-65535 之间的数字。"
+    PORT_NUM=$((10#${port}))
+    if [ "${PORT_NUM}" -lt 1 ] || [ "${PORT_NUM}" -gt 65535 ]; then
+        fail "Web 访问端口必须是 1-65535 之间的数字。"
+    fi
+}
+
+validate_password() {
+    local password="$1"
+    [ -n "${password}" ] || fail "请输入访问密码。"
+    if [ "${#password}" -lt 6 ] || [ "${#password}" -gt 64 ]; then
+        fail "访问密码长度必须为 6-64 位。"
+    fi
+    if printf '%s' "${password}" | grep -q '[[:cntrl:]]'; then
+        fail "访问密码不能包含换行或控制字符。"
+    fi
+}
+
+validate_media_dir() {
+    local media_dir="$1"
+    [ -n "${media_dir}" ] || return 0
+    case "${media_dir}" in
+    /*) ;;
+    *) fail "媒体目录必须是绝对路径，例如 /vol1/1000/Video。" ;;
+    esac
+    case "${media_dir}" in
+    *:*) fail "媒体目录路径不能包含冒号，请检查路径：${media_dir}" ;;
+    esac
+    if [ "${media_dir}" = "/" ]; then
+        fail "媒体目录不能是根目录 /，请填写具体的视频文件夹路径。"
+    fi
+    [ -d "${media_dir}" ] || fail "媒体目录不存在或不是文件夹：${media_dir}"
+}
+
+validate_positive_int() {
+    local value="$1" label="$2" max="$3"
+    case "${value}" in
+    '' | *[!0-9]*) fail "${label}必须是正整数。" ;;
+    esac
+    [ "${#value}" -le 6 ] || fail "${label}数值过大。"
+    local num=$((10#${value}))
+    if [ "${num}" -lt 1 ] || [ "${num}" -gt "${max}" ]; then
+        fail "${label}必须在 1-${max} 之间。"
+    fi
+}
+
+validate_transcode() {
+    case "$1" in
+    0 | 1) ;;
+    *) fail "自动转码选项只能是 1（开启）或 0（关闭）。" ;;
+    esac
+}
+
+PORT_NUM=""
+validate_port "${wizard_app_port:-${WEB_PORT_DEFAULT}}"
+validate_password "${wizard_app_password:-}"
+TZ_VALUE="${wizard_app_tz:-Asia/Shanghai}"
+if ! printf '%s' "${TZ_VALUE}" | grep -Eq '^[A-Za-z0-9_+/-]+$'; then
+    fail "时区格式不正确，例如 Asia/Shanghai。"
+fi
+MEDIA_DIR="${wizard_media_dir:-}"
+validate_media_dir "${MEDIA_DIR}"
+validate_transcode "${wizard_transcode_enabled:-1}"
+validate_positive_int "${wizard_max_upload_mb:-500}" "单个上传文件上限（MB）" 102400
+validate_positive_int "${wizard_session_ttl_days:-7}" "登录会话有效期（天）" 3650
+
+[ -n "${TRIM_PKGVAR:-}" ] || fail "缺少 TRIM_PKGVAR 环境变量，无法应用新配置。"
+[ -f "${COMPOSE_FILE}" ] || fail "未找到 compose 配置文件，请尝试重新安装应用。"
+
+DIRS=("${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/uploads")
+if [ -z "${MEDIA_DIR}" ]; then
+    DIRS+=("${TRIM_PKGVAR}/media")
+fi
+mkdir -p "${DIRS[@]}" || fail "无法创建应用数据目录。"
+if command -v setfacl >/dev/null 2>&1; then
+    APP_USER="${TRIM_USERNAME:-${PKG_USER_DEFAULT}}"
+    setfacl -m "u:${APP_USER}:rwx" -d -m "u:${APP_USER}:rwx" "${DIRS[@]}" 2>/dev/null || true
+fi
+
+if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+    fail "未找到可用的 docker compose 环境，新配置未能应用。"
+fi
+
+CONTAINER_ID="$(compose ps -a -q "${SERVICE_NAME}" 2>/dev/null | head -n 1)"
+if [ -z "${CONTAINER_ID}" ]; then
+    log "容器尚未创建，新配置将在首次启动时生效。"
+    exit 0
+fi
+
+RUNNING="$(docker inspect -f '{{.State.Running}}' "${CONTAINER_ID}" 2>/dev/null || echo false)"
+if [ "${RUNNING}" != "true" ]; then
+    log "容器当前未运行，新配置将在下次启动时生效。"
+    exit 0
+fi
+
+CURRENT_PORT="$(docker port "${CONTAINER_ID}" 5552/tcp 2>/dev/null | head -n 1 | sed 's/.*://')"
+if [ "${CURRENT_PORT}" != "${PORT_NUM}" ] && port_listening "${PORT_NUM}"; then
+    fail "Web 访问端口 ${PORT_NUM} 已被占用，请更换端口后重试，现有容器未做改动。"
+fi
+
+log "正在重建容器以应用新配置（Web 端口=${PORT_NUM}，时区=${TZ_VALUE}，媒体目录=${MEDIA_DIR:-${TRIM_PKGVAR}/media（默认）}）..."
+if ! compose up -d --remove-orphans; then
+    fail "新配置已保存，但重建容器失败，请在应用中心手动重启应用后重试。"
+fi
+
+log "新配置已生效"
+exit 0

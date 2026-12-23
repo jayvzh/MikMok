@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { Router } from "express";
 import { z } from "zod";
 
+import { env } from "../config/env.js";
 import { authService } from "../services/auth/AuthService.js";
 import { sessionService } from "../services/auth/SessionService.js";
 import { AppError, sendSuccess } from "../utils/http.js";
@@ -20,7 +21,7 @@ function clearAuthCookies(response: Response): void {
 
 function applyAuthCookies(response: Response, token: string, csrfToken: string, expiresAt: number): void {
   const expires = new Date(expiresAt * 1000);
-  const secure = process.env.NODE_ENV === "production";
+  const secure = env.cookieSecure;
 
   response.cookie(sessionCookieName, token, {
     httpOnly: true,
