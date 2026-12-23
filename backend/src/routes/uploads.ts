@@ -56,47 +56,59 @@ uploadsRouter.post(
       throw new AppError(400, "NO_FILES_UPLOADED", "No files were uploaded.");
     }
 
-    const uploadsFolder = await mountedFolderService.getUploadsFolder();
     const rejected: string[] = [];
     const finalizedPaths: string[] = [];
 
-    for (const file of files) {
-      try {
-        finalizedPaths.push(await uploadStoreService.finalizeUpload(file.path, file.originalname));
-      } catch {
-        rejected.push(file.originalname);
-        await unlink(file.path).catch(() => undefined);
+    try {
+      const uploadsFolder = await mountedFolderService.getUploadsFolder();
+
+      for (const file of files) {
+        try {
+          finalizedPaths.push(await uploadStoreService.finalizeUpload(file.path, file.originalname));
+        } catch {
+          rejected.push(file.originalname);
+          await unlink(file.path).catch(() => undefined);
+        }
       }
+
+      if (finalizedPaths.length === 0) {
+        throw new AppError(500, "UPLOAD_WRITE_FAILED", "Failed to persist uploaded files.");
+      }
+
+      await mountedFolderService.scanFolder(uploadsFolder.id);
+      await mountedFolderService.waitForFolderScan(uploadsFolder.id);
+
+      const indexedVideos = await mediaLibraryService.listVideosByFolderId(uploadsFolder.id);
+      const finalizedPathKeys = new Set(
+        finalizedPaths.map((filePath) => (process.platform === "win32" ? filePath.toLowerCase() : filePath))
+      );
+      const uploadedVideos = indexedVideos
+        .filter((video) =>
+          finalizedPathKeys.has(process.platform === "win32" ? video.sourcePath.toLowerCase() : video.sourcePath)
+        )
+        .map((video) => ({
+          id: video.id,
+          title: video.title,
+          sourceName: video.sourceName,
+          streamUrl: `/stream/${video.id}`
+        }));
+
+      sendSuccess(
+        response,
+        {
+          uploadBatchId: `upl_${randomUUID()}`,
+          accepted: finalizedPaths.length,
+          rejected,
+          folderId: uploadsFolder.id,
+          folderName: uploadsFolder.name,
+          videos: uploadedVideos
+        },
+        undefined,
+        201
+      );
+    } catch (error) {
+      await Promise.all(files.map((file) => unlink(file.path).catch(() => undefined)));
+      throw error;
     }
-
-    if (finalizedPaths.length === 0) {
-      throw new AppError(500, "UPLOAD_WRITE_FAILED", "Failed to persist uploaded files.");
-    }
-
-    await mountedFolderService.scanFolder(uploadsFolder.id);
-
-    const indexedVideos = await mediaLibraryService.listVideosByFolderId(uploadsFolder.id);
-    const uploadedVideos = indexedVideos
-      .filter((video) => finalizedPaths.includes(video.sourcePath))
-      .map((video) => ({
-        id: video.id,
-        title: video.title,
-        sourceName: video.sourceName,
-        streamUrl: `/stream/${video.id}`
-      }));
-
-    sendSuccess(
-      response,
-      {
-        uploadBatchId: `upl_${randomUUID()}`,
-        accepted: finalizedPaths.length,
-        rejected,
-        folderId: uploadsFolder.id,
-        folderName: uploadsFolder.name,
-        videos: uploadedVideos
-      },
-      undefined,
-      201
-    );
   }
 );

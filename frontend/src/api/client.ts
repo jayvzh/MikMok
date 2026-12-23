@@ -48,10 +48,10 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
 
   const payload = (await response.json().catch(() => null)) as ApiResponse<T> | null;
   const errorMessage =
-    payload && !payload.success ? payload.error ?? `Request failed with status ${response.status}.` : undefined;
+    payload && !payload.success ? payload.error ?? `请求失败（HTTP ${response.status}）。` : undefined;
 
   if (!response.ok || !payload || payload.success === false) {
-    throw new Error(errorMessage ?? `Request failed with status ${response.status}.`);
+    throw new Error(errorMessage ?? `请求失败（HTTP ${response.status}）。`);
   }
 
   return payload.data;

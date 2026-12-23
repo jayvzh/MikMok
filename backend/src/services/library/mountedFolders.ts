@@ -56,7 +56,8 @@ type MountedFolderScanResult = {
 };
 
 function buildFolderId(folderPath: string): string {
-  return createHash("sha1").update(`folder:${folderPath}`).digest("hex");
+  const canonicalPath = process.platform === "win32" ? path.win32.normalize(folderPath).toLowerCase() : folderPath;
+  return createHash("sha1").update(`folder:${canonicalPath}`).digest("hex");
 }
 
 function isSameOrNestedPath(targetPath: string, candidateRoot: string): boolean {
@@ -131,6 +132,8 @@ class MountedFolderService {
   private seedPromise: Promise<void> | null = null;
 
   async ensureSeededFromAllowedRoots(): Promise<void> {
+    this.migrateLegacyFolderIds();
+
     const folderSeedState = this.readAppState("mounted_folders_seeded");
     const existingCount = db.prepare("SELECT COUNT(*) as count FROM mounted_folders").get() as { count: number };
 
@@ -257,6 +260,10 @@ class MountedFolderService {
     };
   }
 
+  async waitForFolderScan(folderId: string): Promise<void> {
+    await this.activeScans.get(folderId);
+  }
+
   async getUploadsFolder(): Promise<MountedFolder> {
     await this.ensureSeededFromAllowedRoots();
 
@@ -367,6 +374,42 @@ class MountedFolderService {
     }
 
     return normalizeFolder(row);
+  }
+
+  private migrateLegacyFolderIds(): void {
+    if (process.platform !== "win32") {
+      return;
+    }
+
+    const rows = db.prepare("SELECT id, mount_path FROM mounted_folders").all() as Array<{
+      id: string;
+      mount_path: string;
+    }>;
+
+    const migrate = db.transaction(() => {
+      for (const row of rows) {
+        const canonicalId = buildFolderId(row.mount_path);
+
+        if (canonicalId === row.id) {
+          continue;
+        }
+
+        const conflictingRow = db.prepare("SELECT id FROM mounted_folders WHERE id = ?").get(canonicalId) as
+          | { id: string }
+          | undefined;
+
+        if (conflictingRow) {
+          db.prepare("DELETE FROM videos WHERE folder_id = ?").run(row.id);
+          db.prepare("DELETE FROM mounted_folders WHERE id = ?").run(row.id);
+          continue;
+        }
+
+        db.prepare("UPDATE videos SET folder_id = ? WHERE folder_id = ?").run(canonicalId, row.id);
+        db.prepare("UPDATE mounted_folders SET id = ? WHERE id = ?").run(canonicalId, row.id);
+      }
+    });
+
+    migrate();
   }
 
   private readAppState(key: string): string | null {

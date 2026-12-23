@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { apiRequest } from "../api/client";
+import { formatDurationSeconds, formatPlaybackStatus } from "../i18n";
 import { useUiStore } from "../store/uiStore";
 
 type FavoriteVideo = {
@@ -42,7 +43,7 @@ export function FavoritesPage() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Failed to load favorites.");
+          setError(loadError instanceof Error ? loadError.message : "加载收藏视频失败，请稍后重试。");
         }
       } finally {
         if (!cancelled) {
@@ -67,11 +68,11 @@ export function FavoritesPage() {
     <section className="panel-page">
       <div className="section-header">
         <div>
-          <p className="eyebrow">Favorites</p>
-          <h2>Favorites</h2>
-          <p className="sheet-copy">Saved clips.</p>
+          <p className="eyebrow">收藏</p>
+          <h2>我的收藏</h2>
+          <p className="sheet-copy">已保存的视频，随时回看。</p>
         </div>
-        <span className="pill">{favoriteVideos.length} saved</span>
+        <span className="pill">{favoriteVideos.length} 个已收藏</span>
       </div>
 
       <div className="stack-list">
@@ -83,15 +84,15 @@ export function FavoritesPage() {
 
         {isLoading ? (
           <article className="list-card">
-            <p>Loading favorite videos...</p>
+            <p>正在加载收藏视频...</p>
           </article>
         ) : null}
 
         {!isLoading && favoriteVideos.length === 0 ? (
           <article className="list-card">
             <div>
-              <h3>No favorites yet</h3>
-              <p className="list-card__path">Tap the heart button in the feed to save videos here.</p>
+              <h3>还没有收藏</h3>
+              <p className="list-card__path">在信息流中点击爱心按钮，即可把视频保存到这里。</p>
             </div>
           </article>
         ) : null}
@@ -108,12 +109,12 @@ export function FavoritesPage() {
                 #{video.folderName} · {video.mimeType} · {Math.round(video.sourceSize / 1024 / 1024)} MB
               </p>
               <p className="list-card__path">
-                {video.durationSeconds ? `${Math.round(video.durationSeconds)}s` : "duration unknown"}
+                {formatDurationSeconds(video.durationSeconds)}
                 {video.width && video.height ? ` · ${video.width}×${video.height}` : ""}
               </p>
             </div>
             <div className="folder-video-page__meta">
-              <span className="pill">{video.playbackStatus}</span>
+              <span className="pill">{formatPlaybackStatus(video.playbackStatus)}</span>
               <button
                 className="action-chip"
                 onClick={() => {
@@ -121,7 +122,7 @@ export function FavoritesPage() {
                 }}
                 type="button"
               >
-                Remove
+                移除
               </button>
               <button
                 className="action-chip action-chip--primary"
@@ -130,7 +131,7 @@ export function FavoritesPage() {
                 }}
                 type="button"
               >
-                Play
+                播放
               </button>
             </div>
           </article>

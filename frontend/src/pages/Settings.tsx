@@ -3,6 +3,12 @@ import { Link } from "react-router-dom";
 
 import { apiRequest } from "../api/client";
 import { useAuth } from "../hooks/useAuth";
+import {
+  formatHealthStatus,
+  formatJobStatus,
+  formatJobType,
+  formatTimestamp
+} from "../i18n";
 import { type PlaybackCompletionMode, useUiStore } from "../store/uiStore";
 
 type HealthData = {
@@ -83,22 +89,22 @@ type RemoteSourceForm = {
 };
 
 const playbackCompletionOptions: Array<{ label: string; value: PlaybackCompletionMode }> = [
-  { label: "Stop", value: "stop" },
-  { label: "Play next", value: "next" },
-  { label: "Repeat current", value: "repeat" }
+  { label: "停止播放", value: "stop" },
+  { label: "播放下一个", value: "next" },
+  { label: "循环当前", value: "repeat" }
 ];
 
 const authModeOptions: Array<{ label: string; value: RemoteSourceAuthMode }> = [
-  { label: "None", value: "none" },
-  { label: "Session Cookie", value: "session_cookie" },
-  { label: "Integration API Key", value: "integration_api_key" }
+  { label: "无认证", value: "none" },
+  { label: "会话 Cookie", value: "session_cookie" },
+  { label: "集成 API 密钥", value: "integration_api_key" }
 ];
 
 const scopeModeOptions: Array<{ label: string; value: RemoteSourceScopeMode }> = [
-  { label: "All content", value: "all" },
-  { label: "Selected collections", value: "collections" },
-  { label: "Selected authors", value: "authors" },
-  { label: "Collections + authors", value: "mixed" }
+  { label: "全部内容", value: "all" },
+  { label: "指定合集", value: "collections" },
+  { label: "指定作者", value: "authors" },
+  { label: "合集 + 作者", value: "mixed" }
 ];
 
 const emptyRemoteSourceForm: RemoteSourceForm = {
@@ -164,7 +170,7 @@ export function SettingsPage() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Failed to load health data.");
+          setError(loadError instanceof Error ? loadError.message : "加载服务状态失败。");
         }
       }
     }
@@ -188,7 +194,7 @@ export function SettingsPage() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setJobsError(loadError instanceof Error ? loadError.message : "Failed to load jobs.");
+          setJobsError(loadError instanceof Error ? loadError.message : "加载任务列表失败。");
         }
       }
     }
@@ -227,7 +233,7 @@ export function SettingsPage() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setRemoteSourceError(loadError instanceof Error ? loadError.message : "Failed to load remote sources.");
+          setRemoteSourceError(loadError instanceof Error ? loadError.message : "加载远程来源失败。");
         }
       } finally {
         if (!cancelled) {
@@ -323,11 +329,11 @@ export function SettingsPage() {
             })
           });
 
-      setRemoteSourceFeedback(selectedRemoteSource ? `Updated ${savedSource.name}.` : `Created ${savedSource.name}.`);
+      setRemoteSourceFeedback(selectedRemoteSource ? `已更新「${savedSource.name}」。` : `已创建「${savedSource.name}」。`);
       await reloadRemoteSources(savedSource.id);
       setRemoteSourceForm(createRemoteSourceForm(savedSource));
     } catch (saveError) {
-      setRemoteSourceError(saveError instanceof Error ? saveError.message : "Failed to save remote source.");
+      setRemoteSourceError(saveError instanceof Error ? saveError.message : "保存远程来源失败，请重试。");
     } finally {
       setIsSavingRemoteSource(false);
     }
@@ -346,12 +352,12 @@ export function SettingsPage() {
         method: "DELETE"
       });
 
-      setRemoteSourceFeedback(`Removed ${selectedRemoteSource.name}.`);
+      setRemoteSourceFeedback(`已删除「${selectedRemoteSource.name}」。`);
       setRemoteDiscovery(null);
       setRemoteSourceForm(emptyRemoteSourceForm);
       await reloadRemoteSources(null);
     } catch (deleteError) {
-      setRemoteSourceError(deleteError instanceof Error ? deleteError.message : "Failed to delete remote source.");
+      setRemoteSourceError(deleteError instanceof Error ? deleteError.message : "删除远程来源失败，请重试。");
     } finally {
       setIsSavingRemoteSource(false);
     }
@@ -359,7 +365,7 @@ export function SettingsPage() {
 
   async function handleTestRemoteSource() {
     if (!selectedRemoteSource) {
-      setRemoteSourceError("Save the source before testing it.");
+      setRemoteSourceError("请先保存来源，再测试连接。");
       return;
     }
 
@@ -375,11 +381,11 @@ export function SettingsPage() {
       );
 
       setRemoteSourceFeedback(
-        `Connected to ${selectedRemoteSource.name}: ${result.videoCount} videos, ${result.collectionCount} collections.`
+        `已连接「${selectedRemoteSource.name}」：${result.videoCount} 个视频，${result.collectionCount} 个合集。`
       );
       await reloadRemoteSources(selectedRemoteSource.id);
     } catch (testError) {
-      setRemoteSourceError(testError instanceof Error ? testError.message : "Connection test failed.");
+      setRemoteSourceError(testError instanceof Error ? testError.message : "连接测试失败，请检查配置。");
     } finally {
       setIsTestingRemoteSource(false);
     }
@@ -387,7 +393,7 @@ export function SettingsPage() {
 
   async function handleDiscoverRemoteSource() {
     if (!selectedRemoteSource) {
-      setRemoteSourceError("Save the source before discovering collections and authors.");
+      setRemoteSourceError("请先保存来源，再发现作者与合集。");
       return;
     }
 
@@ -400,9 +406,9 @@ export function SettingsPage() {
       });
 
       setRemoteDiscovery(result);
-      setRemoteSourceFeedback(`Discovered ${result.videoCount} videos from ${selectedRemoteSource.name}.`);
+      setRemoteSourceFeedback(`从「${selectedRemoteSource.name}」发现 ${result.videoCount} 个视频。`);
     } catch (discoverError) {
-      setRemoteSourceError(discoverError instanceof Error ? discoverError.message : "Discovery failed.");
+      setRemoteSourceError(discoverError instanceof Error ? discoverError.message : "发现内容失败，请重试。");
     } finally {
       setIsDiscoveringRemoteSource(false);
     }
@@ -430,24 +436,24 @@ export function SettingsPage() {
     <section className="panel-page settings-page">
       <div className="section-header">
         <div>
-          <p className="eyebrow">Settings</p>
-          <h2>Settings</h2>
-          <p className="sheet-copy">Playback and background jobs.</p>
+          <p className="eyebrow">设置</p>
+          <h2>偏好设置</h2>
+          <p className="sheet-copy">播放偏好、远程来源与后台任务。</p>
         </div>
       </div>
 
       <article className="list-card settings-card">
         <div>
-          <p className="eyebrow">Playback</p>
-          <h3>Default playback behavior</h3>
-          <p className="list-card__path">Control how the feed opens and what happens when a clip reaches the end.</p>
+          <p className="eyebrow">播放</p>
+          <h3>默认播放行为</h3>
+          <p className="list-card__path">控制信息流的初始声音，以及视频播完后的动作。</p>
         </div>
         <div className="settings-controls">
           <div className="settings-control">
             <div className="settings-control__copy">
-              <p className="settings-control__label">Sound on open</p>
+              <p className="settings-control__label">打开时开启声音</p>
               <p className="settings-control__help">
-                {soundOnOpen ? "New feed sessions start with audio enabled." : "New feed sessions start muted."}
+                {soundOnOpen ? "每次进入信息流时默认有声播放。" : "每次进入信息流时默认静音。"}
               </p>
             </div>
             <button
@@ -463,8 +469,8 @@ export function SettingsPage() {
 
           <label className="settings-control settings-control--stacked">
             <div className="settings-control__copy">
-              <p className="settings-control__label">When playback finishes</p>
-              <p className="settings-control__help">Choose whether the player stops, advances, or loops the current clip.</p>
+              <p className="settings-control__label">播放结束后</p>
+              <p className="settings-control__help">选择停止播放、切换下一个视频，或循环当前视频。</p>
             </div>
             <span className="settings-select-wrap">
               <select
@@ -498,45 +504,44 @@ export function SettingsPage() {
       <div className="stack-list">
         <article className="list-card">
           <div>
-            <p className="eyebrow">Access</p>
-            <h3>{authEnabled ? (authenticated ? "Session login enabled" : "Login required for remote sources") : "Auth disabled"}</h3>
+            <p className="eyebrow">访问</p>
+            <h3>{authEnabled ? (authenticated ? "已启用会话登录" : "远程来源需登录") : "未启用登录"}</h3>
             <p className="list-card__path">
               {authEnabled
                 ? authenticated && sessionExpiresAt
-                  ? `Expires at ${new Date(sessionExpiresAt * 1000).toLocaleString()}`
-                  : "Remote source credentials are only exposed after a local admin login."
-                : "Prototype mode bypasses login so the homepage can open directly into playback."}
+                  ? `登录有效期至 ${formatTimestamp(sessionExpiresAt)}`
+                  : "本地管理员登录后才能查看远程来源的凭据。"
+                : "原型模式跳过登录，可直接进入首页播放。"}
             </p>
           </div>
           {authEnabled ? (
             authenticated ? (
               <button className="action-chip" onClick={() => void logout()} type="button">
-                Sign out
+                退出登录
               </button>
             ) : (
               <Link className="action-chip action-chip--primary" to="/login">
-                Sign in
+                登录
               </Link>
             )
           ) : (
-            <span className="pill pill--solid">Auth off</span>
+            <span className="pill pill--solid">免登录</span>
           )}
         </article>
 
         <article className="list-card settings-card">
           <div>
-            <p className="eyebrow">MyTube Source</p>
-            <h3>Remote read-only integration</h3>
+            <p className="eyebrow">MyTube 来源</p>
+            <h3>远程只读接入</h3>
             <p className="list-card__path">
-              Configure a backend-managed MyTube source. Credentials stay on the server and are only used through
-              MikMok proxies.
+              配置由后端管理的 MyTube 来源。凭据仅保存在服务器，并只通过 MikMok 代理使用。
             </p>
           </div>
           {!authenticated ? (
             <div className="stack-list">
-              <p className="plain-note">Sign in before creating, testing, or discovering remote sources.</p>
+              <p className="plain-note">请先登录，再创建、测试或发现远程来源。</p>
               <Link className="button" to="/login">
-                Sign in to configure
+                登录以配置
               </Link>
             </div>
           ) : (
@@ -573,33 +578,33 @@ export function SettingsPage() {
                     }}
                     type="button"
                   >
-                    New source
+                    新建来源
                   </button>
                 </div>
                 {selectedRemoteSource ? (
                   <p className="plain-note">
-                    {selectedRemoteSource.hasCredential ? "Credential saved" : "No credential saved"}
+                    {selectedRemoteSource.hasCredential ? "已保存凭据" : "未保存凭据"}
                     {selectedRemoteSource.lastValidatedAt
-                      ? ` · validated ${new Date(selectedRemoteSource.lastValidatedAt * 1000).toLocaleString()}`
+                      ? ` · 验证于 ${formatTimestamp(selectedRemoteSource.lastValidatedAt)}`
                       : ""}
                   </p>
                 ) : (
-                  <p className="plain-note">Create a source, then run test and discovery.</p>
+                  <p className="plain-note">创建来源后，可运行连接测试与内容发现。</p>
                 )}
               </div>
 
               <div className="form-stack">
                 <label className="field">
-                  Source name
+                  来源名称
                   <input
                     onChange={(event) => setRemoteSourceForm((current) => ({ ...current, name: event.target.value }))}
-                    placeholder="Studio MyTube"
+                    placeholder="我的 MyTube"
                     value={remoteSourceForm.name}
                   />
                 </label>
 
                 <label className="field">
-                  Base URL
+                  基础地址
                   <input
                     onChange={(event) => setRemoteSourceForm((current) => ({ ...current, baseUrl: event.target.value }))}
                     placeholder="https://mytube.example.com"
@@ -608,7 +613,7 @@ export function SettingsPage() {
                 </label>
 
                 <label className="field">
-                  Auth mode
+                  认证方式
                   <select
                     onChange={(event) =>
                       setRemoteSourceForm((current) => ({
@@ -628,7 +633,7 @@ export function SettingsPage() {
 
                 {remoteSourceForm.authMode !== "none" ? (
                   <label className="field">
-                    Credential
+                    凭据
                     <textarea
                       onChange={(event) =>
                         setRemoteSourceForm((current) => ({
@@ -638,10 +643,10 @@ export function SettingsPage() {
                       }
                       placeholder={
                         selectedRemoteSource?.hasCredential
-                          ? "Leave blank to keep the saved credential"
+                          ? "留空则保留已保存的凭据"
                           : remoteSourceForm.authMode === "session_cookie"
-                            ? "Paste the MyTube session cookie"
-                            : "Paste the MyTube integration API key"
+                            ? "粘贴 MyTube 会话 Cookie"
+                            : "粘贴 MyTube 集成 API 密钥"
                       }
                       rows={3}
                       value={remoteSourceForm.credential}
@@ -650,7 +655,7 @@ export function SettingsPage() {
                 ) : null}
 
                 <label className="field">
-                  Scope mode
+                  同步范围
                   <select
                     onChange={(event) =>
                       setRemoteSourceForm((current) => ({
@@ -670,8 +675,8 @@ export function SettingsPage() {
 
                 <div className="settings-control">
                   <div className="settings-control__copy">
-                    <p className="settings-control__label">Enabled</p>
-                    <p className="settings-control__help">Disabled sources stay configured but do not contribute feed items.</p>
+                    <p className="settings-control__label">启用</p>
+                    <p className="settings-control__help">停用后仍保留配置，但不再向信息流提供视频。</p>
                   </div>
                   <button
                     aria-checked={remoteSourceForm.enabled}
@@ -691,7 +696,7 @@ export function SettingsPage() {
 
                 {remoteDiscovery && (remoteSourceForm.scopeMode === "collections" || remoteSourceForm.scopeMode === "mixed") ? (
                   <div className="settings-remote-source__picker">
-                    <p className="settings-control__label">Collections</p>
+                    <p className="settings-control__label">合集</p>
                     <div className="settings-remote-source__options">
                       {remoteDiscovery.collections.map((collection) => (
                         <button
@@ -713,7 +718,7 @@ export function SettingsPage() {
 
                 {remoteDiscovery && (remoteSourceForm.scopeMode === "authors" || remoteSourceForm.scopeMode === "mixed") ? (
                   <div className="settings-remote-source__picker">
-                    <p className="settings-control__label">Authors</p>
+                    <p className="settings-control__label">作者</p>
                     <div className="settings-remote-source__options settings-remote-source__options--authors">
                       {remoteDiscovery.authors.map((author) => (
                         <button
@@ -741,7 +746,7 @@ export function SettingsPage() {
 
               <div className="settings-remote-source__actions">
                 <button className="button" disabled={isSavingRemoteSource} onClick={() => void handleSaveRemoteSource()} type="button">
-                  {isSavingRemoteSource ? "Saving..." : selectedRemoteSource ? "Save changes" : "Create source"}
+                  {isSavingRemoteSource ? "保存中..." : selectedRemoteSource ? "保存修改" : "创建来源"}
                 </button>
                 <button
                   className="button--ghost"
@@ -749,7 +754,7 @@ export function SettingsPage() {
                   onClick={() => void handleTestRemoteSource()}
                   type="button"
                 >
-                  {isTestingRemoteSource ? "Testing..." : "Test connection"}
+                  {isTestingRemoteSource ? "测试中..." : "测试连接"}
                 </button>
                 <button
                   className="button--ghost"
@@ -757,16 +762,16 @@ export function SettingsPage() {
                   onClick={() => void handleDiscoverRemoteSource()}
                   type="button"
                 >
-                  {isDiscoveringRemoteSource ? "Discovering..." : "Discover authors & collections"}
+                  {isDiscoveringRemoteSource ? "发现中..." : "发现作者与合集"}
                 </button>
                 {selectedRemoteSource ? (
                   <button className="button--ghost" disabled={isSavingRemoteSource} onClick={() => void handleDeleteRemoteSource()} type="button">
-                    Remove source
+                    删除来源
                   </button>
                 ) : null}
               </div>
 
-              {isLoadingRemoteSources ? <p className="plain-note">Loading remote sources...</p> : null}
+              {isLoadingRemoteSources ? <p className="plain-note">正在加载远程来源...</p> : null}
               {remoteSourceError ? <p className="error-text">{remoteSourceError}</p> : null}
               {remoteSourceFeedback ? <p className="plain-note">{remoteSourceFeedback}</p> : null}
             </div>
@@ -775,29 +780,29 @@ export function SettingsPage() {
 
         <article className="list-card">
           <div>
-            <p className="eyebrow">Backend</p>
+            <p className="eyebrow">后端</p>
             <h3>{health?.service ?? "MikMok API"}</h3>
             <p className="list-card__path">
               {error
                 ? error
                 : health
-                  ? `${health.status} in ${health.environment}, db at ${health.dbFile}, ffmpeg ${health.ffmpegAvailable ? "ready" : "missing"}, ffprobe ${health.ffprobeAvailable ? "ready" : "missing"}, jobs ${health.jobs.running} running / ${health.jobs.queued} queued / ${health.jobs.failed} failed`
-                  : "Loading health snapshot..."}
+                  ? `${formatHealthStatus(health.status)} · 环境 ${health.environment} · 数据库 ${health.dbFile} · ffmpeg ${health.ffmpegAvailable ? "就绪" : "缺失"} · ffprobe ${health.ffprobeAvailable ? "就绪" : "缺失"} · 任务 ${health.jobs.running} 执行中 / ${health.jobs.queued} 排队中 / ${health.jobs.failed} 失败`
+                  : "正在加载服务状态..."}
             </p>
           </div>
-          <span className="pill pill--solid">{health?.transcodeEnabled ? "Transcode on" : "Transcode off"}</span>
+          <span className="pill pill--solid">{health?.transcodeEnabled ? "转码已开启" : "转码已关闭"}</span>
         </article>
 
         <article className="list-card">
           <div>
-            <p className="eyebrow">Recent Jobs</p>
-            <h3>{jobsError ? "Job feed unavailable" : "Background processing"}</h3>
+            <p className="eyebrow">近期任务</p>
+            <h3>{jobsError ? "任务列表不可用" : "后台处理"}</h3>
             <p className="list-card__path">
               {jobsError
                 ? jobsError
                 : jobs.length > 0
-                  ? "Transcode jobs are persisted in SQLite and polled by the in-process worker."
-                  : "No background jobs have been recorded yet."}
+                  ? "转码任务保存在 SQLite 中，由内置工作进程轮询执行。"
+                  : "暂无后台任务记录。"}
             </p>
           </div>
           <div className="stack-list">
@@ -805,19 +810,19 @@ export function SettingsPage() {
               <article key={job.id} className="list-card">
                 <div>
                   <p className="eyebrow">
-                    {job.type} · {job.status}
+                    {formatJobType(job.type)} · {formatJobStatus(job.status)}
                   </p>
                   <h3>{job.relatedEntityId ?? job.id}</h3>
                   <p className="list-card__path">
-                    {job.progressMessage ?? "No progress message yet."}
-                    {job.progressTotal > 0 ? ` (${job.progressCurrent}/${job.progressTotal})` : ""}
+                    {job.progressMessage ?? "暂无进度信息。"}
+                    {job.progressTotal > 0 ? `（${job.progressCurrent}/${job.progressTotal}）` : ""}
                   </p>
                   <p className="list-card__path">
-                    attempt {job.attemptCount} · updated {new Date(job.updatedAt * 1000).toLocaleString()}
+                    第 {job.attemptCount} 次尝试 · 更新于 {formatTimestamp(job.updatedAt)}
                   </p>
                   {job.lastError ? <p className="list-card__path">{job.lastError}</p> : null}
                 </div>
-                <span className="pill">{job.status}</span>
+                <span className="pill">{formatJobStatus(job.status)}</span>
               </article>
             ))}
           </div>

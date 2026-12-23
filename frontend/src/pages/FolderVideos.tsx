@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { formatDurationSeconds, formatPlaybackStatus, formatTimestamp } from "../i18n";
+
 type FolderVideo = {
   durationSeconds: number | null;
   folderId: string;
@@ -34,7 +36,7 @@ export function FolderVideosPage() {
 
   useEffect(() => {
     if (!id) {
-      setError("Missing folder id.");
+      setError("缺少目录 ID。");
       return;
     }
 
@@ -52,7 +54,7 @@ export function FolderVideosPage() {
         };
 
         if (!response.ok || !payload.success) {
-          throw new Error("Failed to load folder videos.");
+          throw new Error("加载文件夹视频失败，请稍后重试。");
         }
 
         if (!cancelled) {
@@ -62,7 +64,7 @@ export function FolderVideosPage() {
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Failed to load folder videos.");
+          setError(loadError instanceof Error ? loadError.message : "加载文件夹视频失败，请稍后重试。");
         }
       }
     }
@@ -78,12 +80,12 @@ export function FolderVideosPage() {
     <section className="panel-page folder-videos-page">
       <div className="section-header">
         <div>
-          <p className="eyebrow">Folder</p>
-          <h2>{meta?.folderName ?? "Loading folder..."}</h2>
-          <p className="sheet-copy">Videos in this mount.</p>
+          <p className="eyebrow">文件夹</p>
+          <h2>{meta?.folderName ?? "正在加载文件夹..."}</h2>
+          <p className="sheet-copy">此挂载目录下的视频。</p>
         </div>
         <Link className="action-chip" to="/folders">
-          Back
+          返回
         </Link>
       </div>
 
@@ -98,17 +100,17 @@ export function FolderVideosPage() {
               <h3>{video.title}</h3>
               <p className="list-card__path">{video.sourceName}</p>
               <p className="list-card__path">
-                {video.mimeType} · {video.playbackStatus} · {Math.round(video.sourceSize / 1024 / 1024)} MB · updated{" "}
-                {new Date(video.updatedAt * 1000).toLocaleString()}
+                {video.mimeType} · {formatPlaybackStatus(video.playbackStatus)} · {Math.round(video.sourceSize / 1024 / 1024)} MB · 更新于{" "}
+                {formatTimestamp(video.updatedAt)}
               </p>
               <p className="list-card__path">
-                {video.durationSeconds ? `${Math.round(video.durationSeconds)}s` : "duration unknown"}
+                {formatDurationSeconds(video.durationSeconds)}
                 {video.width && video.height ? ` · ${video.width}×${video.height}` : ""}
               </p>
             </div>
             <div className="folder-video-page__meta">
-              <span className="pill">{video.playCount} plays</span>
-              <span className="pill">resume {Math.round(video.resumePositionSeconds)}s</span>
+              <span className="pill">{video.playCount} 次播放</span>
+              <span className="pill">续播 {formatDurationSeconds(video.resumePositionSeconds)}</span>
               <button
                 aria-disabled={video.playbackStatus !== "direct" && video.playbackStatus !== "ready"}
                 className="action-chip action-chip--primary"
@@ -118,7 +120,7 @@ export function FolderVideosPage() {
                 }}
                 type="button"
               >
-                Play
+                播放
               </button>
             </div>
           </article>

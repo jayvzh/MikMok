@@ -35,7 +35,7 @@ export function UploadPage() {
     event.preventDefault();
 
     if (selectedFiles.length === 0) {
-      setError("Select at least one video file.");
+      setError("请至少选择一个视频文件。");
       return;
     }
 
@@ -61,7 +61,7 @@ export function UploadPage() {
         inputRef.current.value = "";
       }
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Failed to upload files.");
+      setError(submitError instanceof Error ? submitError.message : "上传失败，请重试。");
     } finally {
       setIsSubmitting(false);
     }
@@ -71,16 +71,16 @@ export function UploadPage() {
     <section className="panel-page">
       <div className="section-header">
         <div>
-          <p className="eyebrow">Upload Pipeline</p>
-          <h2>Drop videos into the same indexed library the feed already uses.</h2>
-          <p className="sheet-copy">Uploaded files land in the system-managed Uploads source, then immediately reindex into the feed.</p>
+          <p className="eyebrow">上传流程</p>
+          <h2>将视频上传到信息流正在使用的同一媒体库。</h2>
+          <p className="sheet-copy">上传的文件会进入系统管理的「Uploads」来源，并立即重建信息流索引。</p>
         </div>
-        <span className="pill">Step 3</span>
+        <span className="pill">步骤 3</span>
       </div>
 
       <form className="feature-card form-stack" onSubmit={(event) => void handleSubmit(event)}>
         <label className="field">
-          Video files
+          视频文件
           <input
             accept={acceptValue}
             multiple
@@ -100,10 +100,10 @@ export function UploadPage() {
 
         <div className="upload-page__summary">
           <p className="sheet-copy">
-            {selectedFiles.length > 0 ? `${selectedFiles.length} files ready to upload.` : "Choose one or more supported video files."}
+            {selectedFiles.length > 0 ? `已选择 ${selectedFiles.length} 个文件，可开始上传。` : "请选择一个或多个受支持的视频文件。"}
           </p>
           <button className="action-chip action-chip--primary" disabled={isSubmitting || selectedFiles.length === 0} type="submit">
-            {isSubmitting ? "Uploading..." : "Upload videos"}
+            {isSubmitting ? "上传中..." : "上传视频"}
           </button>
         </div>
 
@@ -131,14 +131,14 @@ export function UploadPage() {
         <div className="stack-list">
           <article className="list-card">
             <div>
-              <h3>{result.accepted} videos indexed</h3>
+              <h3>{result.accepted} 个视频已入库</h3>
               <p className="list-card__path">
-                Batch {result.uploadBatchId} · source {result.folderName}
+                批次 {result.uploadBatchId} · 来源 {result.folderName}
               </p>
-              {result.rejected.length > 0 ? <p className="list-card__path">Rejected: {result.rejected.join(", ")}</p> : null}
+              {result.rejected.length > 0 ? <p className="list-card__path">已拒绝：{result.rejected.join("、")}</p> : null}
             </div>
             <Link className="action-chip action-chip--primary" to={`/folders/${result.folderId}`}>
-              Open Uploads
+              打开上传目录
             </Link>
           </article>
 
@@ -155,7 +155,7 @@ export function UploadPage() {
                 }}
                 type="button"
               >
-                Play
+                播放
               </button>
             </article>
           ))}

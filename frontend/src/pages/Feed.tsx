@@ -3,6 +3,7 @@ import type { MouseEvent, PointerEvent, VideoHTMLAttributes, WheelEvent } from "
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { apiBaseUrl, apiRequest } from "../api/client";
+import { formatDurationSeconds, formatPlaybackStatus, formatTimestamp } from "../i18n";
 import { useUiStore } from "../store/uiStore";
 
 type FeedVideo = {
@@ -99,7 +100,7 @@ function formatDuration(durationSeconds: number | null | undefined): string | nu
   const minutes = Math.floor(roundedSeconds / 60);
   const seconds = roundedSeconds % 60;
 
-  return minutes > 0 ? `${minutes}:${seconds.toString().padStart(2, "0")}` : `${seconds}s`;
+  return minutes > 0 ? `${minutes}:${seconds.toString().padStart(2, "0")}` : `${seconds}秒`;
 }
 
 function formatPlaybackTime(durationSeconds: number | null | undefined): string {
@@ -387,7 +388,7 @@ export function FeedPage() {
         setError(null);
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Failed to load videos.");
+          setError(loadError instanceof Error ? loadError.message : "加载视频失败，请稍后重试。");
         }
       } finally {
         if (!cancelled) {
@@ -788,7 +789,7 @@ export function FeedPage() {
       return;
     }
 
-    if (target instanceof HTMLElement && target.closest("button, a, input, textarea, select, label, .feed-panel, .feed-side-action__sheet")) {
+    if (target instanceof Element && target.closest("button, a, input, textarea, select, label, .feed-panel, .feed-side-action__sheet")) {
       return;
     }
 
@@ -1354,7 +1355,7 @@ export function FeedPage() {
     showControlsTemporarily();
     const willFavorite = !favoriteIds.includes(activeClip.id);
     toggleFavoriteId(activeClip.id);
-    showSnackbar(willFavorite ? "Added to favorites" : "Removed from favorites");
+    showSnackbar(willFavorite ? "已加入收藏" : "已从收藏移除");
   }
 
   function handleAuthorOpen() {
@@ -1412,7 +1413,7 @@ export function FeedPage() {
   function handleViewportClick(event: MouseEvent<HTMLElement>) {
     const target = event.target;
 
-    if (!(target instanceof HTMLElement)) {
+    if (!(target instanceof Element)) {
       return;
     }
 
@@ -1472,9 +1473,9 @@ export function FeedPage() {
         <div className="feed-screen__ambient" />
         <div className="feed-screen__viewport">
           <div className="feed-screen__empty">
-            <p className="eyebrow">Loading Feed</p>
-            <h1>Scanning your mounted video sources</h1>
-            <p>Looking for the first playable clip in your registered folders.</p>
+            <p className="eyebrow">正在加载推荐</p>
+            <h1>正在扫描已挂载的视频来源</h1>
+            <p>正在从已注册的文件夹中查找首个可播放的视频。</p>
           </div>
         </div>
       </section>
@@ -1487,10 +1488,10 @@ export function FeedPage() {
         <div className="feed-screen__ambient" />
         <div className="feed-screen__viewport">
           <div className="feed-screen__empty">
-            <p className="eyebrow">No Video Ready</p>
-            <h1>Homepage could not open a playable clip.</h1>
-            <p>{error ?? "No supported video files were found in the mounted folders."}</p>
-            <p>Open Folders and add a mount like `/mounts`, then scan it into the feed.</p>
+            <p className="eyebrow">暂无可播放视频</p>
+            <h1>暂时无法打开可播放的视频</h1>
+            <p>{error ?? "在挂载目录中未找到受支持的视频文件。"}</p>
+            <p>请打开「文件夹」添加挂载路径（例如 /mounts），再扫描入库。</p>
           </div>
         </div>
       </section>
@@ -1522,7 +1523,7 @@ export function FeedPage() {
             </p>
             <p className="feed-screen__scrub-delta">
               {scrubState.deltaSeconds >= 0 ? "+" : ""}
-              {Math.round(scrubState.deltaSeconds)}s
+              {Math.round(scrubState.deltaSeconds)}秒
             </p>
             <div className="feed-screen__scrub-track" aria-hidden="true">
               <span
@@ -1626,11 +1627,11 @@ export function FeedPage() {
         </div>
         <div
           className={feedControlsVisible ? "feed-screen__side-actions" : "feed-screen__side-actions feed-screen__side-actions--hidden"}
-          aria-label="Video actions"
+          aria-label="视频操作"
         >
           {activeClip.author ? (
             <button
-              aria-label={`Open ${activeClip.author.name}`}
+              aria-label={`打开 ${activeClip.author.name} 的主页`}
               className="feed-side-action"
               onClick={handleAuthorOpen}
               type="button"
@@ -1645,7 +1646,7 @@ export function FeedPage() {
             </button>
           ) : null}
           <button
-            aria-label={activeClipIsFavorite ? "Remove from favorites" : "Add to favorites"}
+            aria-label={activeClipIsFavorite ? "取消收藏" : "加入收藏"}
             aria-pressed={activeClipIsFavorite}
             className={activeClipIsFavorite ? "feed-side-action feed-side-action--active" : "feed-side-action"}
             onClick={handleFavoriteToggle}
@@ -1656,7 +1657,7 @@ export function FeedPage() {
             </span>
           </button>
           <button
-            aria-label={showInfoCard ? "Hide clip details" : "Show clip details"}
+            aria-label={showInfoCard ? "隐藏视频详情" : "查看视频详情"}
             aria-pressed={showInfoCard}
             className={showInfoCard ? "feed-side-action feed-side-action--active" : "feed-side-action"}
             onClick={() => {
@@ -1670,7 +1671,7 @@ export function FeedPage() {
             </span>
           </button>
           <button
-            aria-label={isMuted ? "Turn sound on" : "Mute sound"}
+            aria-label={isMuted ? "开启声音" : "静音"}
             aria-pressed={!isMuted}
             className={!isMuted ? "feed-side-action feed-side-action--active" : "feed-side-action"}
             onClick={() => {
@@ -1685,7 +1686,7 @@ export function FeedPage() {
           </button>
           <div className="feed-side-action-group">
             {showPlaybackRateMenu ? (
-              <div className="feed-side-action__sheet" role="menu" aria-label="Playback speed">
+              <div className="feed-side-action__sheet" role="menu" aria-label="播放倍速">
                 {playbackRateOptions.map((rateOption) => (
                   <button
                     aria-pressed={playbackRate === rateOption}
@@ -1708,7 +1709,7 @@ export function FeedPage() {
             <button
               aria-expanded={showPlaybackRateMenu}
               aria-haspopup="menu"
-              aria-label={`Playback speed ${formatPlaybackRate(playbackRate)}`}
+              aria-label={`播放倍速 ${formatPlaybackRate(playbackRate)}`}
               className={
                 showPlaybackRateMenu || playbackRate !== 1 ? "feed-side-action feed-side-action--active" : "feed-side-action"
               }
@@ -1728,7 +1729,7 @@ export function FeedPage() {
           {showInfoCard ? (
             <div className="feed-panel">
               <div className="feed-panel__meta">
-                <p className="eyebrow">For You</p>
+                <p className="eyebrow">为你推荐</p>
                 <h1>{activeClip.title}</h1>
                 {activeClip.author ? (
                   <button className="feed-panel__author" onClick={handleAuthorOpen} type="button">
@@ -1741,7 +1742,7 @@ export function FeedPage() {
                     </span>
                     <span className="feed-panel__author-copy">
                       <strong>{activeClip.author.name}</strong>
-                      <span>Open creator page</span>
+                      <span>查看作者主页</span>
                     </span>
                   </button>
                 ) : null}
@@ -1751,9 +1752,9 @@ export function FeedPage() {
                   <span className="pill">{formatFileSize(activeClip.sourceSize)}</span>
                   {activeClip.durationSeconds ? <span className="pill">{formatDuration(activeClip.durationSeconds)}</span> : null}
                   {activeClip.width && activeClip.height ? <span className="pill">{activeClip.width}×{activeClip.height}</span> : null}
-                  <span className="pill">{activeClip.playbackStatus}</span>
+                  <span className="pill">{formatPlaybackStatus(activeClip.playbackStatus)}</span>
                   <span className="pill">{formatPlaybackRate(playbackRate)}</span>
-                  {activeClipIsFavorite ? <span className="pill pill--solid">favorited</span> : null}
+                  {activeClipIsFavorite ? <span className="pill pill--solid">已收藏</span> : null}
                   {activeClip.collections.map((collection) => (
                     <span key={collection.id} className="pill">
                       {collection.name}
@@ -1761,14 +1762,14 @@ export function FeedPage() {
                   ))}
                 </div>
                 <p className="feed-panel__subline">
-                  {activeClip.sourceName} · updated {new Date(activeClip.updatedAt * 1000).toLocaleString()}
+                  {activeClip.sourceName} · 更新于 {formatTimestamp(activeClip.updatedAt)}
                 </p>
                 <p className="feed-panel__subline">
                   {activeClipDetails
-                    ? `${activeClipDetails.playCount} plays · resume ${Math.round(activeClipDetails.resumePositionSeconds)}s${
+                    ? `${activeClipDetails.playCount} 次播放 · 续播 ${formatDurationSeconds(activeClipDetails.resumePositionSeconds)}${
                         activeClipDetails.videoCodec ? ` · ${activeClipDetails.videoCodec}` : ""
                       }${activeClipDetails.audioCodec ? ` / ${activeClipDetails.audioCodec}` : ""}`
-                    : "Loading playback state..."}
+                    : "正在加载播放状态..."}
                 </p>
                 {activeClipDetails?.folderPath ? (
                   <p className="feed-panel__subline">
