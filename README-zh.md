@@ -8,8 +8,6 @@ MikMok 是一个面向本地硬盘和 NAS 视频库的自托管短视频应用�
 
 它现在也可以把远程 [MyTube](https://github.com/franklioxygen/MyTube) 后端作为只读来源接入，把本地库和远程库合并到同一个 Feed 中，并通过 MikMok 代理远程视频流、缩略图和作者头像。
 
-[English](README.md)
-
 <p align="center">
   <img width="407" height="720" alt="MikMok 预览" src="https://github.com/user-attachments/assets/5839c494-6f07-4345-a1c8-2a57a1c60058" />
 </p>
@@ -30,7 +28,7 @@ MikMok 是一个面向本地硬盘和 NAS 视频库的自托管短视频应用�
 
 - `frontend/`：React + Vite 前端
 - `backend/`：Express + SQLite API 与媒体服务
-- `documents/`：系统设计、接口文档和使用说明
+- `documents/`：当前开发文档；`documents/legacy/` 为 fork 前的上游文档（仅作参考）
 - `stacks/`：Docker Compose 示例
 - `scripts/release/`：镜像构建与发布脚本
 
@@ -75,8 +73,17 @@ docker compose -f stacks/docker-compose.yml up -d
 
 ## 相关文档
 
-- [系统设计](documents/system-design.md)
-- [API 文档](documents/api-endpoints.md)
-- [快速开始](documents/getting-started.md)
-- [目录结构](documents/directory-structure.md)
-- [MyTube 连接指南](documents/zh/mytube-connection.md)
+### 当前文档
+
+- [开发路线](documents/roadmap.md)
+- [Phase 2 开发计划](documents/phase2-development-plan.md)
+- [mydouyin 技术借鉴分析](documents/mydouyin-reference-analysis.md)
+
+### 上游历史文档（fork 前，仅作参考）
+
+- [上游文档说明](documents/legacy/README.md)
+- [系统设计](documents/legacy/system-design.md)
+- [API 文档](documents/legacy/api-endpoints.md)
+- [快速开始](documents/legacy/getting-started.md)
+- [目录结构](documents/legacy/directory-structure.md)
+- [MyTube 连接指南](documents/legacy/zh/mytube-connection.md)

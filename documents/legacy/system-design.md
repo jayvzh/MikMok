@@ -655,7 +655,7 @@ FeedSession {
 
 ## 11. API 设计摘要
 
-当前已实现的稳定子集以 [api-endpoints.md](/Users/franklioxygen/Projects/MikMok/documents/api-endpoints.md) 为准。  
+当前已实现的稳定子集以 [api-endpoints.md](./api-endpoints.md) 为准。  
 这里仅记录两类信息：
 
 - 当前已经可依赖的接口
@@ -749,7 +749,7 @@ FeedSession {
 ghcr.io/franklioxygen/mikmok:latest
 ```
 
-运行方式参考 [getting-started.md](/Users/franklioxygen/Projects/MikMok/documents/getting-started.md) 和 [stacks/docker-compose.yml](/Users/franklioxygen/Projects/MikMok/stacks/docker-compose.yml:1)。
+运行方式参考 [getting-started.md](./getting-started.md) 和 [stacks/docker-compose.yml](../../stacks/docker-compose.yml)。
 
 ### 13.2 当前关键环境变量
 

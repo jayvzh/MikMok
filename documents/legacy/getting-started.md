@@ -14,7 +14,7 @@ mkdir -p ./data ./uploads ./mounts
 
 推荐直接参考仓库内模板：
 
-- [stacks/docker-compose.yml](/Users/franklioxygen/Projects/MikMok/stacks/docker-compose.yml:1)
+- [stacks/docker-compose.yml](../../stacks/docker-compose.yml)
 
 最小示例：
 

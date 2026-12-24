@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/src/assets/images/logo.png" alt="MikMok Logo" width="200" height="200" />
+  <img src="../../frontend/src/assets/images/logo.png" alt="MikMok Logo" width="200" height="200" />
 </p>
 
 # MikMok
@@ -7,8 +7,6 @@
 MikMok is a self-hosted short-video app for local disks and NAS libraries. It opens directly into a TikTok-style full-screen feed so you can browse mounted videos, uploads, and processed clips with a mobile-first playback experience.
 
 It can also connect to a remote [MyTube](https://github.com/franklioxygen/MyTube) backend as a read-only source, so local and remote libraries can appear in the same feed with proxied streams, thumbnails, and author avatars.
-
-[中文](README-zh.md)
 
 <p align="center">
   <img width="407" height="720" alt="MikMok preview" src="https://github.com/user-attachments/assets/b91292fd-4f47-4657-8ae0-cec552046cb4" />
@@ -75,8 +73,9 @@ Typical container mounts:
 
 ## Documentation
 
-- [System Design](documents/system-design.md)
-- [API Endpoints](documents/api-endpoints.md)
-- [Getting Started](documents/getting-started.md)
-- [Directory Structure](documents/directory-structure.md)
-- [MyTube Connection Guide](documents/en/mytube-connection.md)
+- [Development Roadmap](../roadmap.md)
+- [System Design](system-design.md)
+- [API Endpoints](api-endpoints.md)
+- [Getting Started](getting-started.md)
+- [Directory Structure](directory-structure.md)
+- [MyTube Connection Guide](en/mytube-connection.md)
