@@ -32,17 +32,14 @@ MikMok 是一个面向本地硬盘和 NAS 视频库的自托管短视频应用�
 - `stacks/`：Docker Compose 示例
 - `scripts/release/`：镜像构建与发布脚本
 
-## 本地开发
+## 开发
 
-```bash
-npm install
-npm run dev
-```
+- **环境要求**：Node.js >= 22、npm；建议安装 FFmpeg/FFprobe（元数据提取、缩略图与转码依赖）
+- **首次准备**：在根目录执行 `npm install`（npm workspaces，会同时安装前后端依赖）；按需把 `backend/.env.example`、`frontend/.env.example` 复制为 `.env` 并调整配置
+- **启动开发环境**：`npm run dev`，后端 API 在 `http://localhost:5552`，前端 Vite 开发服务器在 `http://localhost:5173`
+- **构建 / 类型检查**：`npm run build`、`npm run typecheck`
 
-启动后：
-
-- 前端运行在 Vite 开发服务器
-- 后端 API 运行在 `http://localhost:5552`
+环境变量、目录结构、数据库与迁移约定、提交规范等完整说明见 [开发指南](documents/development-guide.md)。
 
 ## Docker 部署
 
@@ -75,6 +72,7 @@ docker compose -f stacks/docker-compose.yml up -d
 
 ### 当前文档
 
+- [开发指南](documents/development-guide.md)
 - [开发路线](documents/roadmap.md)
 - [Phase 2 开发计划](documents/phase2-development-plan.md)
 - [mydouyin 技术借鉴分析](documents/mydouyin-reference-analysis.md)
