@@ -795,7 +795,7 @@ S1（地基 + 分类）
 | `documents/phase2-development-plan.md` | 本文件（定稿后作为实施基线） |
 | `.dockerignore` | 增加 `references` |
 | `package.json` | 版本 `0.3.0` |
-| `README-zh.md` | Phase 2 能力说明 |
+| `README.md` | Phase 2 能力说明 |
 
 ---
 
