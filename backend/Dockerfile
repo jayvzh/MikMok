@@ -57,14 +57,28 @@ COPY frontend/package.json frontend/package.json
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --omit=dev --workspace backend
 
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS ffmpeg-static
+
+ARG TARGETARCH
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    xz-utils \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-${TARGETARCH}-static.tar.xz" \
+    | tar -xJ --strip-components=1 --wildcards -C /usr/local/bin "*/ffmpeg" "*/ffprobe" \
+    && chmod +x /usr/local/bin/ffmpeg /usr/local/bin/ffprobe
+
 FROM node:22-bookworm-slim AS runtime
 
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ffmpeg \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ffmpeg-static /usr/local/bin/ffmpeg /usr/local/bin/ffprobe /usr/local/bin/
 
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
@@ -83,14 +97,15 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=backend-builder /app/backend/dist ./backend/dist
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
-RUN mkdir -p \
-    /app/backend/data \
-    /app/backend/uploads/videos \
-    /app/backend/uploads/tmp \
-    /app/backend/uploads/transcodes \
-    /app/backend/uploads/thumbnails \
-    /app/backend/uploads/thumbnails-sm \
-    /mounts
+RUN rm -rf /app/node_modules/better-sqlite3/deps \
+    && mkdir -p \
+        /app/backend/data \
+        /app/backend/uploads/videos \
+        /app/backend/uploads/tmp \
+        /app/backend/uploads/transcodes \
+        /app/backend/uploads/thumbnails \
+        /app/backend/uploads/thumbnails-sm \
+        /mounts
 
 EXPOSE 5552
 
