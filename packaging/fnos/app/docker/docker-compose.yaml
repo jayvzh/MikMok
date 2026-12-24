@@ -8,7 +8,13 @@ services:
     volumes:
       - ${TRIM_PKGVAR}/data:/app/backend/data
       - ${TRIM_PKGVAR}/uploads:/app/backend/uploads
-      - ${wizard_media_dir:-${TRIM_PKGVAR}/media}:/mounts:ro
+      # 包用户可能无权遍历个人目录，由 Docker daemon 校验且禁止自动创建误配路径。
+      - type: bind
+        source: "${wizard_media_dir:-${TRIM_PKGVAR}/media}"
+        target: /mounts
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       - TZ=${wizard_app_tz:-Asia/Shanghai}
       # 飞牛默认通过 HTTP 访问，仅对该部署关闭 Secure Cookie，避免浏览器丢弃登录会话。

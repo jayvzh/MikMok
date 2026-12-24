@@ -37,10 +37,6 @@ if [ -n "${wizard_app_password:-}" ]; then
     fi
 fi
 
-if [ -n "${wizard_media_dir:-}" ]; then
-    [ -d "${wizard_media_dir}" ] || fail "媒体目录不存在或不是文件夹：${wizard_media_dir}，请先在应用设置中修正。"
-fi
-
 [ -n "${TRIM_PKGVAR:-}" ] || fail "缺少 TRIM_PKGVAR 环境变量，请尝试重新安装应用。"
 
 DIRS=("${TRIM_PKGVAR}/data" "${TRIM_PKGVAR}/uploads")

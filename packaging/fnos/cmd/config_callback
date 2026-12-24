@@ -70,7 +70,7 @@ validate_media_dir() {
     if [ "${media_dir}" = "/" ]; then
         fail "媒体目录不能是根目录 /，请填写具体的视频文件夹路径。"
     fi
-    [ -d "${media_dir}" ] || fail "媒体目录不存在或不是文件夹：${media_dir}"
+    # 包用户可能无权遍历个人目录，路径存在性由 Docker daemon 在挂载时校验。
 }
 
 validate_positive_int() {
@@ -141,7 +141,7 @@ fi
 
 log "正在重建容器以应用新配置（Web 端口=${PORT_NUM}，时区=${TZ_VALUE}，媒体目录=${MEDIA_DIR:-${TRIM_PKGVAR}/media（默认）}）..."
 if ! compose up -d --remove-orphans; then
-    fail "新配置已保存，但重建容器失败，请在应用中心手动重启应用后重试。"
+    fail "重建容器失败：请确认媒体目录已存在、Docker 有权访问，并检查 Web 端口和应用中心日志。"
 fi
 
 log "新配置已生效"

@@ -2,7 +2,7 @@
     ".url": {
         "fn-mikmok.Application": {
             "title": "MikMok",
-            "icon": "images/icon_{0}.png",
+            "icon": "images/mikmok_{0}.png",
             "type": "iframe",
             "protocol": "http",
             "port": "${wizard_app_port}",

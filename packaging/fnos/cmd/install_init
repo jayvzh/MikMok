@@ -71,7 +71,8 @@ validate_media_dir() {
     if [ "${media_dir}" = "/" ]; then
         fail "媒体目录不能是根目录 /，请填写具体的视频文件夹路径。"
     fi
-    [ -d "${media_dir}" ] || fail "媒体目录不存在或不是文件夹：${media_dir}"
+    # 安装阶段由系统权限提前检查，避免无效路径直到 docker-project 启动时才报通用错误。
+    [ -d "${media_dir}" ] || fail "媒体目录不存在或不是文件夹：${media_dir}，请修改为 NAS 上现有的目录。"
 }
 
 validate_positive_int() {

@@ -74,16 +74,6 @@ ensure_dirs() {
     return 0
 }
 
-require_media_dir() {
-    local media_dir="${wizard_media_dir:-}"
-    [ -n "${media_dir}" ] || return 0
-    [ -d "${media_dir}" ] || {
-        fail "媒体目录不存在或不是文件夹：${media_dir}，请在应用设置中修正。"
-        return 1
-    }
-    return 0
-}
-
 container_id() {
     compose ps -a -q "${SERVICE_NAME}" 2>/dev/null | head -n 1
 }
@@ -98,7 +88,6 @@ is_running() {
 
 start_app() {
     require_runtime || return 1
-    require_media_dir || return 1
     ensure_dirs || return 1
     if is_running; then
         log "容器已在运行"
