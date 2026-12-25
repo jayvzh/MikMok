@@ -10,10 +10,12 @@ export type FeedVideo = {
     id: string;
     name: string;
   } | null;
+  categoryIds: string[];
   collections: Array<{
     id: string;
     name: string;
   }>;
+  favoriteFolderIds: string[];
   durationSeconds: number | null;
   folderName: string;
   height: number | null;
@@ -56,10 +58,20 @@ const defaultPreferences: UserPreferences = {
   soundOnOpen: false
 };
 
+type FeedSnapshotState = {
+  filter: string;
+  hasMore: boolean;
+  nextCursor: number | null;
+  videos: FeedVideo[];
+};
+
 type UiState = {
   activeFeedIndex: number;
   favoriteIds: string[];
+  feedFilter: string;
   feedSnapshot: FeedVideo[];
+  feedSnapshotHasMore: boolean;
+  feedSnapshotNextCursor: number | null;
   feedControlsVisible: boolean;
   hydratePreferences: () => Promise<void>;
   isMuted: boolean;
@@ -70,7 +82,7 @@ type UiState = {
   resumePositionByVideoId: Record<string, number>;
   setActiveFeedIndex: (index: number) => void;
   setFeedControlsVisible: (visible: boolean) => void;
-  setFeedSnapshot: (videos: FeedVideo[]) => void;
+  setFeedSnapshot: (snapshot: FeedSnapshotState) => void;
   setLastActiveVideoId: (videoId: string | null) => void;
   setMuted: (muted: boolean) => void;
   setPlaybackCompletionMode: (mode: PlaybackCompletionMode) => void;
@@ -214,7 +226,10 @@ function applyPreferencesToState(preferences: UserPreferences) {
 export const useUiStore = create<UiState>((set, get) => ({
   activeFeedIndex: 0,
   favoriteIds: defaultPreferences.favoriteVideoIds,
+  feedFilter: "all",
   feedSnapshot: [],
+  feedSnapshotHasMore: false,
+  feedSnapshotNextCursor: null,
   feedControlsVisible: true,
   hydratePreferences: async () => {
     if (get().preferencesLoaded) {
@@ -265,21 +280,31 @@ export const useUiStore = create<UiState>((set, get) => ({
   setFeedControlsVisible: (visible) => {
     set((state) => (state.feedControlsVisible === visible ? state : { feedControlsVisible: visible }));
   },
-  setFeedSnapshot: (videos) => {
+  setFeedSnapshot: (snapshot) => {
     set((state) => {
       if (
-        state.feedSnapshot.length === videos.length &&
+        state.feedFilter === snapshot.filter &&
+        state.feedSnapshotHasMore === snapshot.hasMore &&
+        state.feedSnapshotNextCursor === snapshot.nextCursor &&
+        state.feedSnapshot.length === snapshot.videos.length &&
         state.feedSnapshot.every(
           (currentVideo, index) =>
-            currentVideo.id === videos[index]?.id &&
-            currentVideo.updatedAt === videos[index]?.updatedAt &&
-            currentVideo.streamUrl === videos[index]?.streamUrl
+            currentVideo.id === snapshot.videos[index]?.id &&
+            currentVideo.updatedAt === snapshot.videos[index]?.updatedAt &&
+            currentVideo.streamUrl === snapshot.videos[index]?.streamUrl &&
+            currentVideo.favoriteFolderIds.length === snapshot.videos[index]?.favoriteFolderIds.length &&
+            currentVideo.categoryIds.length === snapshot.videos[index]?.categoryIds.length
         )
       ) {
         return state;
       }
 
-      return { feedSnapshot: videos };
+      return {
+        feedFilter: snapshot.filter,
+        feedSnapshot: snapshot.videos,
+        feedSnapshotHasMore: snapshot.hasMore,
+        feedSnapshotNextCursor: snapshot.nextCursor
+      };
     });
   },
   setLastActiveVideoId: (videoId) => {

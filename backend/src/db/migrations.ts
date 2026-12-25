@@ -296,4 +296,48 @@ function migrateV0ToV1(db: Database.Database): void {
   assertV1Schema(db);
 }
 
-export const migrations: readonly Migration[] = [{ version: 1, up: migrateV0ToV1 }];
+function migrateV1ToV2(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS categories (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      normalized_name TEXT NOT NULL UNIQUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS video_categories (
+      video_id TEXT NOT NULL,
+      category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (video_id, category_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_video_categories_category
+      ON video_categories(category_id, video_id);
+
+    CREATE TABLE IF NOT EXISTS favorite_folders (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      normalized_name TEXT NOT NULL UNIQUE,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS favorite_folder_items (
+      folder_id TEXT NOT NULL REFERENCES favorite_folders(id) ON DELETE CASCADE,
+      video_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (folder_id, video_id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_favorite_items_video
+      ON favorite_folder_items(video_id, created_at DESC);
+  `);
+}
+
+export const migrations: readonly Migration[] = [
+  { version: 1, up: migrateV0ToV1 },
+  { version: 2, up: migrateV1ToV2 }
+];

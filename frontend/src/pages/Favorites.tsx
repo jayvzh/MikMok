@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { apiRequest } from "../api/client";
@@ -7,7 +7,6 @@ import { useUiStore, type FeedVideo } from "../store/uiStore";
 
 export function FavoritesPage() {
   const navigate = useNavigate();
-  const favoriteIds = useUiStore((state) => state.favoriteIds);
   const toggleFavoriteId = useUiStore((state) => state.toggleFavoriteId);
   const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -16,11 +15,11 @@ export function FavoritesPage() {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadVideos() {
+    async function loadFavorites() {
       setIsLoading(true);
 
       try {
-        const result = await apiRequest<FeedVideo[]>("/videos/feed");
+        const result = await apiRequest<FeedVideo[]>("/videos/feed?filter=favorites");
 
         if (!cancelled) {
           setVideos(result);
@@ -37,17 +36,12 @@ export function FavoritesPage() {
       }
     }
 
-    void loadVideos();
+    void loadFavorites();
 
     return () => {
       cancelled = true;
     };
   }, []);
-
-  const favoriteVideos = useMemo(() => {
-    const videoMap = new Map(videos.map((video) => [video.id, video] as const));
-    return favoriteIds.map((favoriteId) => videoMap.get(favoriteId)).filter((video): video is FeedVideo => Boolean(video));
-  }, [favoriteIds, videos]);
 
   return (
     <section className="panel-page">
@@ -57,7 +51,7 @@ export function FavoritesPage() {
           <h2>我的收藏</h2>
           <p className="sheet-copy">已保存的视频，随时回看。</p>
         </div>
-        <span className="pill">{favoriteVideos.length} 个已收藏</span>
+        <span className="pill">{videos.length} 个已收藏</span>
       </div>
 
       <div className="stack-list">
@@ -73,7 +67,7 @@ export function FavoritesPage() {
           </article>
         ) : null}
 
-        {!isLoading && favoriteVideos.length === 0 ? (
+        {!isLoading && videos.length === 0 ? (
           <article className="list-card">
             <div>
               <h3>还没有收藏</h3>
@@ -82,7 +76,7 @@ export function FavoritesPage() {
           </article>
         ) : null}
 
-        {favoriteVideos.map((video) => (
+        {videos.map((video) => (
           <article key={video.id} className="list-card folder-video-card">
             {video.thumbnailSmUrl ? (
               <img alt={video.title} className="folder-video-page__thumb" loading="lazy" src={video.thumbnailSmUrl} />
@@ -105,6 +99,7 @@ export function FavoritesPage() {
                 className="action-chip"
                 onClick={() => {
                   toggleFavoriteId(video.id);
+                  setVideos((current) => current.filter((currentVideo) => currentVideo.id !== video.id));
                 }}
                 type="button"
               >

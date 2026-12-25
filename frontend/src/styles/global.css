@@ -289,6 +289,18 @@ a {
   font-size: 0.94rem;
 }
 
+.feed-panel__category-row {
+  display: grid;
+  gap: 6px;
+}
+
+.feed-panel__category-label {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
 .plain-note {
   margin: 0;
   color: var(--text-muted);
@@ -359,6 +371,13 @@ a {
   background: linear-gradient(135deg, #ef7d6b, #f3b46b);
   color: #13181c;
   border-color: transparent;
+  font-weight: 700;
+}
+
+.action-chip--active {
+  border-color: rgba(243, 180, 107, 0.6);
+  background: rgba(243, 180, 107, 0.16);
+  color: var(--text-main);
   font-weight: 700;
 }
 
@@ -1422,8 +1441,8 @@ a {
   max-width: calc(100vw - 16px);
   padding: 10px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
   border-radius: 24px;
   background: rgba(5, 7, 10, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.1);

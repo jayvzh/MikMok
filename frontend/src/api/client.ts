@@ -24,7 +24,10 @@ function readCookie(name: string): string | null {
   return matchedCookie ? decodeURIComponent(matchedCookie[1] ?? "") : null;
 }
 
-export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+export async function apiRequestWithMeta<T>(
+  path: string,
+  init?: RequestInit
+): Promise<{ data: T; meta?: Record<string, unknown> }> {
   const headers = new Headers(init?.headers);
   const method = (init?.method ?? "GET").toUpperCase();
 
@@ -54,5 +57,10 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     throw new Error(errorMessage ?? `请求失败（HTTP ${response.status}）。`);
   }
 
-  return payload.data;
+  return { data: payload.data, meta: payload.meta };
+}
+
+export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const { data } = await apiRequestWithMeta<T>(path, init);
+  return data;
 }

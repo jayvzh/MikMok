@@ -243,13 +243,13 @@ function assertHealthy(db: Database.Database): void {
   assert.deepEqual(db.pragma("foreign_key_check"), []);
 }
 
-test("empty database initializes to v1 once without repeated snapshots", (t) => {
+test("empty database initializes to latest version once without repeated snapshots", (t) => {
   const { directory, db } = openTempDatabase(t);
 
   const result = migrateDatabase(db);
   assert.equal(result.previousVersion, 0);
-  assert.equal(result.version, 1);
-  assert.equal(getUserVersion(db), 1);
+  assert.equal(result.version, migrations.at(-1)?.version);
+  assert.equal(getUserVersion(db), migrations.at(-1)?.version);
   assert.equal(listSnapshots(directory).length, 1);
 
   for (const tableName of baselineTables) {
@@ -260,7 +260,7 @@ test("empty database initializes to v1 once without repeated snapshots", (t) => 
 
   const second = migrateDatabase(db);
   assert.equal(second.snapshotPath, null);
-  assert.equal(getUserVersion(db), 1);
+  assert.equal(getUserVersion(db), migrations.at(-1)?.version);
   assert.equal(listSnapshots(directory).length, 1);
 });
 
@@ -275,8 +275,8 @@ for (const withNullablePlaybackStatus of [false, true]) {
     const before = snapshotRows(db, [...baselineTables, "legacy_notes"]);
 
     const result = migrateDatabase(db);
-    assert.equal(result.version, 1);
-    assert.equal(getUserVersion(db), 1);
+    assert.equal(result.version, migrations.at(-1)?.version);
+    assert.equal(getUserVersion(db), migrations.at(-1)?.version);
     assertOriginalRowsPreserved(db, before);
     assertHealthy(db);
 
@@ -292,7 +292,7 @@ for (const withNullablePlaybackStatus of [false, true]) {
     assert.equal(snapshots.length, 1);
     const snapshotPath = snapshots[0];
     assert.ok(snapshotPath);
-    assert.match(path.basename(snapshotPath), /^mikmok-pre-v0-to-v1-.+\.db$/);
+    assert.match(path.basename(snapshotPath), new RegExp(`^mikmok-pre-v0-to-v${migrations.at(-1)?.version}-.+\\.db$`));
 
     const restoredPath = path.join(directory, "restored.db");
     copyFileSync(snapshotPath, restoredPath);
@@ -317,21 +317,22 @@ for (const withNullablePlaybackStatus of [false, true]) {
 
 test("multiple pending migrations run in order", (t) => {
   const { directory, db } = openTempDatabase(t);
+  const nextVersion = (migrations.at(-1)?.version ?? 0) + 1;
   const testMigrations: Migration[] = [
     ...migrations,
     {
-      version: 2,
+      version: nextVersion,
       up(database) {
-        database.exec("ALTER TABLE mounted_folders ADD COLUMN synthetic_v2_column TEXT");
+        database.exec("ALTER TABLE mounted_folders ADD COLUMN synthetic_pending_column TEXT");
       }
     }
   ];
 
   const result = migrateDatabase(db, testMigrations);
-  assert.equal(result.version, 2);
-  assert.equal(getUserVersion(db), 2);
-  assert.ok(getTableColumns(db, "mounted_folders").includes("synthetic_v2_column"));
-  assert.match(path.basename(result.snapshotPath ?? ""), /pre-v0-to-v2/);
+  assert.equal(result.version, nextVersion);
+  assert.equal(getUserVersion(db), nextVersion);
+  assert.ok(getTableColumns(db, "mounted_folders").includes("synthetic_pending_column"));
+  assert.match(path.basename(result.snapshotPath ?? ""), new RegExp(`pre-v0-to-v${nextVersion}`));
   assert.equal(listSnapshots(directory).length, 1);
 
   const second = migrateDatabase(db, testMigrations);
@@ -341,12 +342,13 @@ test("multiple pending migrations run in order", (t) => {
 
 test("failed later migration rolls back its changes and retains the snapshot", (t) => {
   const { directory, db } = openTempDatabase(t);
+  const nextVersion = (migrations.at(-1)?.version ?? 0) + 1;
   createV0Database(db);
   const before = snapshotRows(db, [...baselineTables, "legacy_notes"]);
   const testMigrations: Migration[] = [
     ...migrations,
     {
-      version: 2,
+      version: nextVersion,
       up(database) {
         database.exec("ALTER TABLE jobs ADD COLUMN synthetic_failed_column TEXT");
         database.prepare("UPDATE jobs SET status = 'failed' WHERE id = 'job-running'").run();
@@ -357,10 +359,10 @@ test("failed later migration rolls back its changes and retains the snapshot", (
 
   assert.throws(
     () => migrateDatabase(db, testMigrations),
-    /v1 -> v2 failed and was rolled back[\s\S]*pre-v0-to-v2/
+    new RegExp(`v${(migrations.at(-1)?.version ?? 0)} -> v${nextVersion} failed and was rolled back[\\s\\S]*pre-v0-to-v${nextVersion}`)
   );
   assert.equal(db.inTransaction, false);
-  assert.equal(getUserVersion(db), 1);
+  assert.equal(getUserVersion(db), migrations.at(-1)?.version);
   assert.equal(getTableColumns(db, "jobs").includes("synthetic_failed_column"), false);
   assertOriginalRowsPreserved(db, before);
   assert.equal((db.prepare("SELECT status FROM jobs WHERE id = 'job-running'").get() as Row).status, "running");
@@ -393,16 +395,20 @@ test("WAL-mode snapshot opens independently and contains committed WAL data", (t
     snapshot.close();
   }
 
-  assert.equal(getUserVersion(db), 1);
+  assert.equal(getUserVersion(db), migrations.at(-1)?.version);
 });
 
 test("database newer than supported version is rejected without changes or snapshot", (t) => {
   const { directory, db } = openTempDatabase(t);
   db.exec("CREATE TABLE future_marker (id TEXT PRIMARY KEY)");
-  db.pragma("user_version = 2");
+  const latestVersion = migrations.at(-1)?.version ?? 0;
+  db.pragma(`user_version = ${latestVersion + 1}`);
 
-  assert.throws(() => migrateDatabase(db), /schema v2, newer than the supported v1/);
-  assert.equal(getUserVersion(db), 2);
+  assert.throws(
+    () => migrateDatabase(db),
+    new RegExp(`schema v${latestVersion + 1}, newer than the supported v${latestVersion}`)
+  );
+  assert.equal(getUserVersion(db), latestVersion + 1);
   assert.ok(getTableColumns(db, "future_marker").includes("id"));
   assert.deepEqual(listSnapshots(directory), []);
 });
@@ -423,7 +429,7 @@ test("environment variables select isolated DB/uploads and repeated initializati
 
     assert.equal(dbConfig.filename, path.resolve(process.env.MIKMOK_DB_PATH));
     assert.equal(env.uploadsDir, path.resolve(process.env.MIKMOK_UPLOADS_DIR));
-    assert.equal(db.pragma("user_version", { simple: true }), 1);
+    assert.equal(db.pragma("user_version", { simple: true }), 2);
 
     initializeDatabase();
     initializeDatabase();

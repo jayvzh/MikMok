@@ -9,6 +9,7 @@ import express from "express";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { authRouter } from "./routes/auth.js";
+import { categoriesRouter, favoriteFoldersRouter } from "./routes/collections.js";
 import { foldersRouter } from "./routes/folders.js";
 import { healthRouter } from "./routes/health.js";
 import { integrationsMytubeRouter } from "./routes/integrationsMytube.js";
@@ -45,6 +46,8 @@ export function createApp() {
   });
 
   app.use("/api/auth", authRouter);
+  app.use("/api/categories", categoriesRouter);
+  app.use("/api/favorite-folders", favoriteFoldersRouter);
   app.use("/api/folders", foldersRouter);
   app.use("/api/health", healthRouter);
   app.use("/api/integrations/mytube", integrationsMytubeRouter);

@@ -2,7 +2,11 @@ import { NavLink, useLocation } from "react-router-dom";
 
 import { useUiStore } from "../store/uiStore";
 
-function AppIcon({ name }: { name: "favorites" | "feed" | "folders" | "settings" }) {
+function AppIcon({
+  name
+}: {
+  name: "categories" | "collections" | "favorites" | "feed" | "folders" | "settings";
+}) {
   switch (name) {
     case "feed":
       return (
@@ -18,6 +22,24 @@ function AppIcon({ name }: { name: "favorites" | "feed" | "folders" | "settings"
         <svg aria-hidden="true" className="bottom-nav__icon" viewBox="0 0 24 24">
           <path
             d="M3 6.5A2.5 2.5 0 0 1 5.5 4H9l2 2h7.5A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Zm2.5-.5a.5.5 0 0 0-.5.5v1h13.5a2.48 2.48 0 0 1 .5.05V8.5a.5.5 0 0 0-.5-.5H10.17l-2-2H5.5ZM5 9.5v8a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.5-.5h-13a.5.5 0 0 0-.5.5Z"
+            fill="currentColor"
+          />
+        </svg>
+      );
+    case "categories":
+      return (
+        <svg aria-hidden="true" className="bottom-nav__icon" viewBox="0 0 24 24">
+          <path
+            d="M3.8 3.8h7.4a1.6 1.6 0 0 1 1.14.48l3.6 3.6a1.6 1.6 0 0 1 0 2.26l-2.9 2.9a1.6 1.6 0 0 1-2.26 0l-3.6-3.6a1.6 1.6 0 0 1-.48-1.14V3.8Zm-.9 8.9 5.2 5.2a2.4 2.4 0 0 0 3.4 0l2.9-2.9.06-.06 4.1 4.1a1.3 1.3 0 0 1-1.84 1.84l-3.42-3.42-2.16 2.16a4.4 4.4 0 0 1-6.22 0l-4.86-4.86a1.3 1.3 0 0 1 1.84-1.84Zm2.7-6.1v3.2a.9.9 0 0 0 .26.64l2.94 2.94 2.14-2.14-2.9-2.9a.9.9 0 0 0-.64-.26H5.6Z"
+            fill="currentColor"
+          />
+        </svg>
+      );
+    case "collections":
+      return (
+        <svg aria-hidden="true" className="bottom-nav__icon" viewBox="0 0 24 24">
+          <path
+            d="M6.5 3h11A2.5 2.5 0 0 1 20 5.5v14.1a1.4 1.4 0 0 1-2.23 1.14L12 16.5l-5.77 4.24A1.4 1.4 0 0 1 4 19.6V5.5A2.5 2.5 0 0 1 6.5 3Zm.4 2a.6.6 0 0 0-.6.6v12.2l5.1-3.75a1 1 0 0 1 1.2 0l5.1 3.75V5.6a.6.6 0 0 0-.6-.6h-10.2Z"
             fill="currentColor"
           />
         </svg>
@@ -45,7 +67,9 @@ function AppIcon({ name }: { name: "favorites" | "feed" | "folders" | "settings"
 
 const items = [
   { icon: "feed" as const, label: "推荐", to: "/feed" },
+  { icon: "categories" as const, label: "分类", to: "/categories" },
   { icon: "favorites" as const, label: "收藏", to: "/favorites" },
+  { icon: "collections" as const, label: "收藏夹", to: "/collections" },
   { icon: "folders" as const, label: "文件夹", to: "/folders" },
   { icon: "settings" as const, label: "设置", to: "/settings" }
 ];

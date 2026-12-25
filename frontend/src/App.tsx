@@ -3,6 +3,9 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { AuthProvider } from "./hooks/useAuth";
 import { LoginPage } from "./pages/Login";
+import { CategoriesPage } from "./pages/Categories";
+import { CollectionDetailPage } from "./pages/CollectionDetail";
+import { CollectionsPage } from "./pages/Collections";
 import { FavoritesPage } from "./pages/Favorites";
 import { FeedPage } from "./pages/Feed";
 import { AuthorPage } from "./pages/Author";
@@ -18,6 +21,9 @@ export default function App() {
           <Route index element={<Navigate replace to="/feed" />} />
           <Route path="/authors/:authorKey" element={<AuthorPage />} />
           <Route path="/feed" element={<FeedPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/collections" element={<CollectionsPage />} />
+          <Route path="/collections/:id" element={<CollectionDetailPage />} />
           <Route path="/folders" element={<FolderBrowserPage />} />
           <Route path="/folders/:id" element={<FolderVideosPage />} />
           <Route path="/favorites" element={<FavoritesPage />} />

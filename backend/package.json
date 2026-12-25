@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test tests/migrator.test.ts tests/videosFeed.test.ts"
+    "test": "tsx --test tests/migrator.test.ts tests/videosFeed.test.ts tests/collectionsApi.test.ts"
   },
   "dependencies": {
     "better-sqlite3": "^12.9.0",

@@ -2,9 +2,22 @@ import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent, VideoHTMLAttributes, WheelEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { apiBaseUrl, apiRequest } from "../api/client";
+import { apiBaseUrl, apiRequest, apiRequestWithMeta } from "../api/client";
 import { formatDurationSeconds, formatPlaybackStatus, formatTimestamp, formatVideoSourceType } from "../i18n";
 import { useUiStore, type FeedVideo } from "../store/uiStore";
+
+type FavoriteFolderMeta = {
+  id: string;
+  name: string;
+};
+
+type CategoryMeta = {
+  id: string;
+  name: string;
+  videoCount: number;
+};
+
+const feedPageSize = 10;
 
 type FeedVideoDetails = FeedVideo & {
   audioCodec: string | null;
@@ -88,8 +101,17 @@ function formatPlaybackRate(playbackRate: number): string {
   return `${Number.isInteger(playbackRate) ? playbackRate.toFixed(0) : playbackRate}x`;
 }
 
-function ActionIcon({ name }: { name: "favorite" | "favoriteFilled" | "info" | "mute" | "sound" | "speed" }) {
+function ActionIcon({ name }: { name: "bookmark" | "favorite" | "favoriteFilled" | "info" | "mute" | "sound" | "speed" }) {
   switch (name) {
+    case "bookmark":
+      return (
+        <svg aria-hidden="true" className="feed-side-action__icon" viewBox="0 0 24 24">
+          <path
+            d="M6.5 3.5h11A1.5 1.5 0 0 1 19 5v15.6a.9.9 0 0 1-1.42.74L12 17.2l-5.58 4.14A.9.9 0 0 1 5 20.6V5a1.5 1.5 0 0 1 1.5-1.5Zm.5 2v13.35l5-3.71 5 3.71V5.5H7Z"
+            fill="currentColor"
+          />
+        </svg>
+      );
     case "favorite":
       return (
         <svg aria-hidden="true" className="feed-side-action__icon" viewBox="0 0 24 24">
@@ -257,6 +279,9 @@ export function FeedPage() {
   const activeFeedIndex = useUiStore((state) => state.activeFeedIndex);
   const feedControlsVisible = useUiStore((state) => state.feedControlsVisible);
   const feedSnapshot = useUiStore((state) => state.feedSnapshot);
+  const feedSnapshotFilter = useUiStore((state) => state.feedFilter);
+  const feedSnapshotHasMore = useUiStore((state) => state.feedSnapshotHasMore);
+  const feedSnapshotNextCursor = useUiStore((state) => state.feedSnapshotNextCursor);
   const favoriteIds = useUiStore((state) => state.favoriteIds);
   const lastActiveVideoId = useUiStore((state) => state.lastActiveVideoId);
   const isMuted = useUiStore((state) => state.isMuted);
@@ -274,9 +299,19 @@ export function FeedPage() {
   const soundOnOpen = useUiStore((state) => state.soundOnOpen);
   const toggleFavoriteId = useUiStore((state) => state.toggleFavoriteId);
   const toggleMute = useUiStore((state) => state.toggleMute);
-  const [clips, setClips] = useState<FeedVideo[]>(feedSnapshot);
-  const [loading, setLoading] = useState(feedSnapshot.length === 0);
+  const feedFilter = searchParams.get("filter") ?? "all";
+  const feedFilterMatchesSnapshot = feedSnapshotFilter === feedFilter;
+  const [clips, setClips] = useState<FeedVideo[]>(feedFilterMatchesSnapshot ? feedSnapshot : []);
+  const [hasMore, setHasMore] = useState(feedFilterMatchesSnapshot ? feedSnapshotHasMore : false);
+  const [nextCursor, setNextCursor] = useState<number | null>(
+    feedFilterMatchesSnapshot ? feedSnapshotNextCursor : null
+  );
+  const [loading, setLoading] = useState(!(feedFilterMatchesSnapshot && feedSnapshot.length > 0));
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [favoriteFolders, setFavoriteFolders] = useState<FavoriteFolderMeta[]>([]);
+  const [categories, setCategories] = useState<CategoryMeta[]>([]);
+  const [showFolderSheet, setShowFolderSheet] = useState(false);
   const [activeClipDetails, setActiveClipDetails] = useState<FeedVideoDetails | null>(null);
   const [isActiveVideoLoading, setIsActiveVideoLoading] = useState(false);
   const [isActiveVideoPaused, setIsActiveVideoPaused] = useState(false);
@@ -327,20 +362,31 @@ export function FeedPage() {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadFeed() {
-      if (feedSnapshot.length === 0) {
-        setLoading(true);
+    async function loadInitialFeed() {
+      if (feedFilterMatchesSnapshot && feedSnapshot.length > 0) {
+        setClips(feedSnapshot);
+        setHasMore(feedSnapshotHasMore);
+        setNextCursor(feedSnapshotNextCursor);
+        setLoading(false);
+        return;
       }
 
+      setLoading(true);
+      setClips([]);
+      setActiveFeedIndex(0);
+
       try {
-        const videos = await apiRequest<FeedVideo[]>("/videos/feed");
+        const { data, meta } = await apiRequestWithMeta<FeedVideo[]>(
+          `/videos/feed?filter=${encodeURIComponent(feedFilter)}&limit=${feedPageSize}`
+        );
 
         if (cancelled) {
           return;
         }
 
-        setClips(videos);
-        setFeedSnapshot(videos);
+        setClips(data);
+        setHasMore(meta?.hasMore === true);
+        setNextCursor(typeof meta?.nextCursor === "number" ? meta.nextCursor : null);
         setError(null);
       } catch (loadError) {
         if (!cancelled) {
@@ -353,12 +399,56 @@ export function FeedPage() {
       }
     }
 
-    void loadFeed();
+    void loadInitialFeed();
 
     return () => {
       cancelled = true;
     };
-  }, [setFeedSnapshot]);
+    // feedSnapshot* 只在挂载时作为缓存使用，避免加载后被覆盖。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedFilter, setActiveFeedIndex]);
+
+  useEffect(() => {
+    if (loading) {
+      return;
+    }
+
+    setFeedSnapshot({
+      filter: feedFilter,
+      hasMore,
+      nextCursor,
+      videos: clips
+    });
+  }, [clips, feedFilter, hasMore, loading, nextCursor, setFeedSnapshot]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadFeedSideData() {
+      try {
+        const [folderList, categoryList] = await Promise.all([
+          apiRequest<FavoriteFolderMeta[]>("/favorite-folders"),
+          apiRequest<CategoryMeta[]>("/categories")
+        ]);
+
+        if (!cancelled) {
+          setFavoriteFolders(folderList);
+          setCategories(categoryList);
+        }
+      } catch {
+        if (!cancelled) {
+          setFavoriteFolders([]);
+          setCategories([]);
+        }
+      }
+    }
+
+    void loadFeedSideData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const normalizedFeedIndex = useMemo(() => {
     if (clips.length === 0) {
@@ -381,6 +471,18 @@ export function FeedPage() {
   const nextClip = clips.length > 1 ? clips[(normalizedFeedIndex + 1) % clips.length] ?? null : activeClip;
 
   useEffect(() => {
+    if (!hasMore || isLoadingMore || loading || clips.length === 0) {
+      return;
+    }
+
+    if (normalizedFeedIndex >= clips.length - 3) {
+      void loadMoreClips();
+    }
+    // loadMoreClips 为闭包内最新定义，依赖项已覆盖其使用的状态。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clips.length, hasMore, isLoadingMore, loading, normalizedFeedIndex]);
+
+  useEffect(() => {
     if (!requestedVideoId || clips.length === 0 || handledRequestedVideoIdRef.current === requestedVideoId) {
       return;
     }
@@ -396,8 +498,8 @@ export function FeedPage() {
     }
 
     handledRequestedVideoIdRef.current = requestedVideoId;
-    navigate("/feed", { replace: true });
-  }, [clips, navigate, normalizedFeedIndex, requestedVideoId, setActiveFeedIndex]);
+    navigate(feedFilter === "all" ? "/feed" : `/feed?filter=${encodeURIComponent(feedFilter)}`, { replace: true });
+  }, [clips, feedFilter, navigate, normalizedFeedIndex, requestedVideoId, setActiveFeedIndex]);
 
   useEffect(() => {
     if (!requestedVideoId) {
@@ -517,12 +619,44 @@ export function FeedPage() {
     return true;
   }
 
+  async function loadMoreClips() {
+    if (isLoadingMore || nextCursor === null || loading) {
+      return;
+    }
+
+    setIsLoadingMore(true);
+
+    try {
+      const { data, meta } = await apiRequestWithMeta<FeedVideo[]>(
+        `/videos/feed?filter=${encodeURIComponent(feedFilter)}&limit=${feedPageSize}&cursor=${nextCursor}`
+      );
+
+      setClips((current) => {
+        const existingIds = new Set(current.map((clip) => clip.id));
+        const freshClips = data.filter((clip) => !existingIds.has(clip.id));
+        return freshClips.length > 0 ? [...current, ...freshClips] : current;
+      });
+      setHasMore(meta?.hasMore === true);
+      setNextCursor(typeof meta?.nextCursor === "number" ? meta.nextCursor : null);
+    } catch {
+      // 保留现有列表，下一次滑动会重试。
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }
+
+  function updateClipInList(videoId: string, patch: Partial<FeedVideo>) {
+    setClips((current) => current.map((clip) => (clip.id === videoId ? { ...clip, ...patch } : clip)));
+  }
+
   function jumpToClip(index: number) {
     if (clips.length === 0) {
       return;
     }
 
-    const nextIndex = ((index % clips.length) + clips.length) % clips.length;
+    const nextIndex = hasMore
+      ? Math.max(0, Math.min(index, clips.length - 1))
+      : ((index % clips.length) + clips.length) % clips.length;
 
     startTransition(() => {
       setActiveFeedIndex(nextIndex);
@@ -1314,6 +1448,56 @@ export function FeedPage() {
     showSnackbar(willFavorite ? "已加入收藏" : "已从收藏移除");
   }
 
+  async function handleFolderToggle(folderId: string) {
+    if (!activeClip) {
+      return;
+    }
+
+    showControlsTemporarily();
+    const isMember = activeClip.favoriteFolderIds.includes(folderId);
+
+    try {
+      await apiRequest(`/favorite-folders/${folderId}/items/${encodeURIComponent(activeClip.id)}`, {
+        method: isMember ? "DELETE" : "PUT"
+      });
+      updateClipInList(activeClip.id, {
+        favoriteFolderIds: isMember
+          ? activeClip.favoriteFolderIds.filter((id) => id !== folderId)
+          : [...activeClip.favoriteFolderIds, folderId]
+      });
+      const folderName = favoriteFolders.find((folder) => folder.id === folderId)?.name ?? "收藏夹";
+      showSnackbar(isMember ? `已移出「${folderName}」` : `已加入「${folderName}」`);
+    } catch (folderError) {
+      showSnackbar(folderError instanceof Error ? folderError.message : "操作收藏夹失败，请重试。");
+    }
+  }
+
+  async function handleCategoryToggle(categoryId: string) {
+    if (!activeClip) {
+      return;
+    }
+
+    const isMember = activeClip.categoryIds.includes(categoryId);
+    const nextCategoryIds = isMember
+      ? activeClip.categoryIds.filter((id) => id !== categoryId)
+      : [...activeClip.categoryIds, categoryId];
+
+    try {
+      const result = await apiRequest<{ id: string; categoryIds: string[] }>(
+        `/videos/${encodeURIComponent(activeClip.id)}/categories`,
+        {
+          method: "PUT",
+          body: JSON.stringify({ categoryIds: nextCategoryIds })
+        }
+      );
+      updateClipInList(activeClip.id, { categoryIds: result.categoryIds });
+      const categoryName = categories.find((category) => category.id === categoryId)?.name ?? "分类";
+      showSnackbar(isMember ? `已移除分类「${categoryName}」` : `已添加分类「${categoryName}」`);
+    } catch (categoryError) {
+      showSnackbar(categoryError instanceof Error ? categoryError.message : "更新分类失败，请重试。");
+    }
+  }
+
   function handleAuthorOpen() {
     const authorId = activeClip?.author?.id;
 
@@ -1612,6 +1796,59 @@ export function FeedPage() {
               <ActionIcon name={activeClipIsFavorite ? "favoriteFilled" : "favorite"} />
             </span>
           </button>
+          <div className="feed-side-action-group">
+            {showFolderSheet ? (
+              <div className="feed-side-action__sheet" role="menu" aria-label="收藏夹">
+                {favoriteFolders.length === 0 ? (
+                  <button
+                    className="feed-side-action__sheet-item"
+                    onClick={() => {
+                      setShowFolderSheet(false);
+                      navigate("/collections");
+                    }}
+                    type="button"
+                  >
+                    去创建收藏夹
+                  </button>
+                ) : (
+                  favoriteFolders.map((folder) => {
+                    const folderIsActive = activeClip.favoriteFolderIds.includes(folder.id);
+
+                    return (
+                      <button
+                        aria-pressed={folderIsActive}
+                        className={
+                          folderIsActive
+                            ? "feed-side-action__sheet-item feed-side-action__sheet-item--active"
+                            : "feed-side-action__sheet-item"
+                        }
+                        key={folder.id}
+                        onClick={() => void handleFolderToggle(folder.id)}
+                        type="button"
+                      >
+                        {folder.name}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            ) : null}
+            <button
+              aria-expanded={showFolderSheet}
+              aria-haspopup="menu"
+              aria-label="加入收藏夹"
+              className={showFolderSheet ? "feed-side-action feed-side-action--active" : "feed-side-action"}
+              onClick={() => {
+                showControlsTemporarily();
+                setShowFolderSheet((current) => !current);
+              }}
+              type="button"
+            >
+              <span className="feed-side-action__badge">
+                <ActionIcon name="bookmark" />
+              </span>
+            </button>
+          </div>
           <button
             aria-label={showInfoCard ? "隐藏视频详情" : "查看视频详情"}
             aria-pressed={showInfoCard}
@@ -1718,6 +1955,29 @@ export function FeedPage() {
                     </span>
                   ))}
                 </div>
+                {categories.length > 0 ? (
+                  <div className="feed-panel__category-row">
+                    <p className="feed-panel__category-label">分类</p>
+                    <div className="tag-row">
+                      {categories.map((category) => {
+                        const categoryIsActive = activeClip.categoryIds.includes(category.id);
+
+                        return (
+                          <button
+                            aria-pressed={categoryIsActive}
+                            className={categoryIsActive ? "action-chip action-chip--active" : "action-chip"}
+                            key={category.id}
+                            onClick={() => void handleCategoryToggle(category.id)}
+                            type="button"
+                          >
+                            {categoryIsActive ? "✓ " : "+ "}
+                            {category.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
                 <p className="feed-panel__subline">
                   {activeClip.sourceName} · 更新于 {formatTimestamp(activeClip.updatedAt)}
                 </p>
