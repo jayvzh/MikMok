@@ -1,7 +1,7 @@
 # 开发指南
 
 > 本文描述仓库**当前实际状态**，内容以 `package.json` 脚本、`backend/`、`frontend/` 代码为准。
-> 规划中的能力（例如版本化迁移、备份接口）属于目标状态，见 [Phase 2 开发计划](phase2-development-plan.md)，不要按本文以外的假设开发。
+> 规划中的能力（例如版本化迁移、备份接口）属于目标状态，见 [Phase 2 开发计划](phase-2-development-plan.md)，不要按本文以外的假设开发。
 
 ---
 
@@ -160,7 +160,7 @@ frontend/src/
 3. 新字段给默认值时用 `DEFAULT`，避免旧数据出现 `NULL` 触发非空约束。
 4. 涉及删除列、改名、拆分表时，先评估已在运行实例中的旧数据与回滚方式，不要只依赖“删库重建”。
 5. 不要手工改动 `mikmok.db` 作为交付手段；改表必须落在代码里，否则新部署环境不会有该结构。
-6. Phase 2 计划引入 `backend/src/db/migrations.ts`（`PRAGMA user_version` + 有序迁移数组 + 升级前备份）。该文件当前**尚不存在**，落地后以 [Phase 2 开发计划](phase2-development-plan.md) 为准并更新本文。
+6. 版本化迁移已由 `backend/src/db/migrations.ts`（`PRAGMA user_version` + 有序迁移数组）和 `backend/src/db/migrator.ts`（升级前 `VACUUM INTO` 快照 + 完整性校验）实现，当前支持 `user_version=1`，见 [Phase 1 数据模型与迁移设计](phase-1-data-model.md)；后续演进以 [Phase 2 开发计划](phase-2-development-plan.md) 为准并更新本文。
 
 ### 备份约定
 
@@ -194,7 +194,7 @@ frontend/src/
   | [development-guide.md](development-guide.md) | 本文：本地开发、命令、迁移与备份、提交规范 |
   | [roadmap.md](roadmap.md) | 产品定位与总体开发路线 |
   | [phase-0-audit.md](phase-0-audit.md) | 对现有代码的审计结论 |
-  | [phase2-development-plan.md](phase2-development-plan.md) | Phase 2 实施计划与 Sprint 拆分 |
+  | [phase-2-development-plan.md](phase-2-development-plan.md) | Phase 2 实施计划与 Sprint 拆分 |
   | [mydouyin-reference-analysis.md](mydouyin-reference-analysis.md) | 外部项目技术借鉴分析 |
 
 - `documents/legacy/` 是 fork 前上游文档的归档，**只作参考**：不新增文档、不按其中描述推断当前实现，也不要在该目录修复过期内容。

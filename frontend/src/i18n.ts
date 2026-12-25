@@ -7,6 +7,11 @@ const playbackStatusLabels: Record<string, string> = {
   remote: "远程视频"
 };
 
+const videoSourceTypeLabels: Record<string, string> = {
+  local: "本地视频",
+  mytube: "MyTube"
+};
+
 const scanStatusLabels: Record<string, string> = {
   scanning: "扫描中",
   ready: "已就绪",
@@ -35,6 +40,10 @@ function lookup(labels: Record<string, string>, value: string): string {
 
 export function formatPlaybackStatus(status: string): string {
   return lookup(playbackStatusLabels, status);
+}
+
+export function formatVideoSourceType(sourceType: string): string {
+  return lookup(videoSourceTypeLabels, sourceType);
 }
 
 export function formatScanStatus(status: string): string {

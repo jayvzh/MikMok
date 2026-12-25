@@ -88,6 +88,7 @@ type RemoteFeedVideo = {
   remoteVideoId: string;
   sourceName: string;
   sourceSize: number;
+  sourceType: "mytube";
   streamUrl: string;
   thumbnailSmUrl: string | null;
   title: string;
@@ -768,6 +769,7 @@ class MyTubeAdapterService {
       id: canonicalId,
       title: video.title,
       sourceName: video.sourceName,
+      sourceType: "mytube",
       folderId: folder.folderId,
       folderName: primaryCollection?.name ?? source.name,
       streamUrl: `/stream/${encodeURIComponent(canonicalId)}`,

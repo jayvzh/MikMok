@@ -1,8 +1,8 @@
 # Phase 1：数据模型、迁移与恢复设计
 
 > 日期：2026-12-25  
-> 状态：D1–D4 已确认；本文 SQL 是设计草案，尚未执行  
-> 目标版本：`PRAGMA user_version = 2`  
+> 状态：D1–D4 已确认；v0→v1 已由 Phase 1A-1 实施，下列 v2 SQL 仍为待执行设计
+> 完整 Phase 1 目标版本：`PRAGMA user_version = 2`；1A-1 当前支持版本：`1`
 > 配套：[phase-1-architecture.md](phase-1-architecture.md)、[phase-1-implementation-plan.md](phase-1-implementation-plan.md)
 
 ## 1. 设计原则
@@ -167,9 +167,11 @@ CREATE INDEX IF NOT EXISTS idx_videos_folder_availability
 
 全新空库同样从 0 开始，依次执行 v0→v1、v1→v2。不要为新库维护第二套“最新完整 schema”，否则两条路径会漂移。
 
+1A-1 只注册并执行 v1，因此当前全新空库迁移到 `user_version=1`；v1→v2 留待 1A-2 注册。
+
 ## 5. 迁移执行与事务
 
-建议在 `backend/src/db/migrator.ts` 实现可测试的执行器，在 `migrations.ts` 维护有序数组；`db/index.ts` 只负责路径、打开数据库和调用初始化。
+执行器已落在 `backend/src/db/migrator.ts`，有序迁移位于 `migrations.ts`；`db/index.ts` 负责路径、打开数据库和调用初始化。以下流程按完整 Phase 1 的目标 `2` 描述；1A-1 将同一执行器的目标设为 `1`，高版本拒绝阈值也随之取当前已注册的最高版本。
 
 ```text
 打开 SQLite
@@ -212,6 +214,8 @@ backend/data/backups/
 ```text
 mikmok-pre-v0-to-v2-20261225T123456Z-<pid>.db
 ```
+
+1A-1 实际生成 `mikmok-pre-v0-to-v1-<UTC时间>-<pid>-<随机后缀>.db`，目录为当前数据库同目录下的 `backups/`；默认即 `backend/data/backups/`。快照使用参数化 `VACUUM INTO`，创建后以只读连接校验 `integrity_check=ok` 和迁移前 `user_version`。
 
 使用 SQLite 一致性机制，而不是直接复制活动的 `mikmok.db`：
 

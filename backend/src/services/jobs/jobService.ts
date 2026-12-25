@@ -106,6 +106,14 @@ class JobService {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
+  private readonly recoverRunningJobsStatement = db.prepare(
+    "UPDATE jobs SET status = 'queued', updated_at = strftime('%s','now') WHERE status = 'running'"
+  );
+
+  recoverInterruptedJobs(): void {
+    this.recoverRunningJobsStatement.run();
+  }
+
   listJobs(limit = 20): Job[] {
     const safeLimit = Math.max(1, Math.min(limit, 100));
     const rows = db

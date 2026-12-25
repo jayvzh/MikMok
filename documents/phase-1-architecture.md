@@ -1,7 +1,7 @@
 # Phase 1：统一资源索引与来源架构设计
 
 > 日期：2026-12-25  
-> 状态：D1–D4 已确认；待工作区检查后实施，本文不代表已经完成编码  
+> 状态：D1–D4 已确认；Phase 1A-1 迁移基础设施已完成，扫描 diff、缺失/归档和来源隔离仍待后续实施
 > 依据：[roadmap.md](roadmap.md)、[phase-0-audit.md](phase-0-audit.md) 及当前 `backend/src` 实现  
 > 配套文档：[phase-1-data-model.md](phase-1-data-model.md)、[phase-1-implementation-plan.md](phase-1-implementation-plan.md)
 
@@ -25,7 +25,7 @@ Phase 1 只解决四件事：数据库可安全升级、本地索引可重复扫
 
 以下结论直接来自 Phase 0，不再重复审计：
 
-- 当前数据库 `user_version=0`，启动初始化混合了建表、补列和运行时状态恢复，见 [index.ts](../backend/src/db/index.ts#L34-L151)。
+- 1A-1 实施前数据库为 `user_version=0`，启动初始化混合了建表、补列和运行时状态恢复；现在版本化迁移和快照由 [migrator.ts](../backend/src/db/migrator.ts)、[migrations.ts](../backend/src/db/migrations.ts) 负责，[index.ts](../backend/src/db/index.ts) 保留兼容导出，`running jobs → queued` 由 [server.ts](../backend/src/server.ts) 在 worker 启动前单独执行。
 - 本地 ID 由真实路径计算，见 [videoIndex.ts](../backend/src/services/library/videoIndex.ts#L112-L114)；canonical 编解码见 [videoIds.ts](../backend/src/services/integrations/videoIds.ts#L14-L69)。
 - 成功扫描会删除整目录视频，异常扫描也会清空索引，见 [videoIndex.ts](../backend/src/services/library/videoIndex.ts#L171-L203) 和 [mountedFolders.ts](../backend/src/services/library/mountedFolders.ts#L424-L465)。
 - `videos.folder_id` 外键为 `ON DELETE CASCADE`，见 [index.ts](../backend/src/db/index.ts#L61-L72)。因此本期不物理删除挂载来源，避免触发级联。

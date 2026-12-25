@@ -74,7 +74,7 @@ docker compose -f stacks/docker-compose.yml up -d
 
 - [开发指南](documents/development-guide.md)
 - [开发路线](documents/roadmap.md)
-- [Phase 2 开发计划](documents/phase2-development-plan.md)
+- [Phase 2 开发计划](documents/phase-2-development-plan.md)
 - [mydouyin 技术借鉴分析](documents/mydouyin-reference-analysis.md)
 
 ### 上游历史文档（fork 前，仅作参考）

@@ -616,7 +616,7 @@ remote_sources
 
 ## 11. 修订后的 Phase 2 Sprint 顺序
 
-现有 [phase2-development-plan.md](phase2-development-plan.md) 的 A1/A2/A3/A4/A5 与本次审计基本一致，可作为详细设计输入；但其 S4 搜索/历史、S5 备份/任务维护超出新版 roadmap 的 Phase 2 范围，应移回 Phase 3/4。其 15 项待拍板决策也需要按新路线重新确认，不能直接视为已批准。
+现有 [phase-2-development-plan.md](phase-2-development-plan.md) 的 A1/A2/A3/A4/A5 与本次审计基本一致，可作为详细设计输入；但其 S4 搜索/历史、S5 备份/任务维护超出新版 roadmap 的 Phase 2 范围，应移回 Phase 3/4。其 15 项待拍板决策也需要按新路线重新确认，不能直接视为已批准。
 
 建议顺序如下。
 

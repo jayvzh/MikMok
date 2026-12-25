@@ -3,62 +3,18 @@ import type { MouseEvent, PointerEvent, VideoHTMLAttributes, WheelEvent } from "
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { apiBaseUrl, apiRequest } from "../api/client";
-import { formatDurationSeconds, formatPlaybackStatus, formatTimestamp } from "../i18n";
-import { useUiStore } from "../store/uiStore";
+import { formatDurationSeconds, formatPlaybackStatus, formatTimestamp, formatVideoSourceType } from "../i18n";
+import { useUiStore, type FeedVideo } from "../store/uiStore";
 
-type FeedVideo = {
-  author: {
-    avatarUrl: string | null;
-    id: string;
-    name: string;
-  } | null;
-  collections: Array<{
-    id: string;
-    name: string;
-  }>;
-  durationSeconds: number | null;
-  folderName: string;
-  height: number | null;
-  id: string;
-  mimeType: string;
-  playbackStatus: string;
-  remoteSourceId: string | null;
-  remoteVideoId: string | null;
-  sourceName: string;
-  sourceSize: number;
-  streamUrl: string;
-  thumbnailSmUrl: string | null;
-  title: string;
-  updatedAt: number;
-  width: number | null;
-};
-
-type FeedVideoDetails = {
+type FeedVideoDetails = FeedVideo & {
   audioCodec: string | null;
-  author: FeedVideo["author"];
-  collections: FeedVideo["collections"];
-  durationSeconds: number | null;
   fps: number | null;
-  folderName: string;
   folderPath: string;
-  height: number | null;
-  id: string;
   lastPlayedAt: number | null;
-  mimeType: string;
   playCount: number;
-  playbackStatus: string;
-  remoteSourceId: string | null;
-  remoteVideoId: string | null;
   resumePositionSeconds: number;
-  sourceName: string;
-  sourceSize: number;
-  streamUrl: string;
-  thumbnailSmUrl: string | null;
   thumbnailUrl: string | null;
-  title: string;
-  updatedAt: number;
   videoCodec: string | null;
-  width: number | null;
 };
 
 type PlaybackSnapshot = {
@@ -1361,7 +1317,7 @@ export function FeedPage() {
   function handleAuthorOpen() {
     const authorId = activeClip?.author?.id;
 
-    if (!authorId) {
+    if (activeClip?.sourceType !== "mytube" || !authorId) {
       return;
     }
 
@@ -1747,6 +1703,7 @@ export function FeedPage() {
                   </button>
                 ) : null}
                 <div className="tag-row">
+                  <span className="pill">{formatVideoSourceType(activeClip.sourceType)}</span>
                   <span className="pill">#{activeClip.folderName}</span>
                   <span className="pill">{activeClip.mimeType}</span>
                   <span className="pill">{formatFileSize(activeClip.sourceSize)}</span>

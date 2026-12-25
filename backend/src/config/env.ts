@@ -1,7 +1,13 @@
+import path, { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { config } from "dotenv";
 import { z } from "zod";
 
 config();
+
+const currentDirectory = dirname(fileURLToPath(import.meta.url));
+const backendDirectory = path.resolve(currentDirectory, "../..");
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -12,6 +18,8 @@ const envSchema = z.object({
   MIKMOK_COOKIE_SECURE: z.enum(["0", "1"]).optional(),
   REMOTE_SOURCE_SECRET: z.string().optional(),
   ALLOWED_MOUNT_ROOTS: z.string().default("/mounts"),
+  MIKMOK_DB_PATH: z.string().min(1).optional(),
+  MIKMOK_UPLOADS_DIR: z.string().min(1).optional(),
   SESSION_TTL_DAYS: z.coerce.number().positive().default(7),
   MAX_UPLOAD_SIZE_MB: z.coerce.number().positive().default(500),
   TRANSCODE_ENABLED: z
@@ -27,5 +35,7 @@ export const env = {
     parsed.MIKMOK_COOKIE_SECURE === undefined ? parsed.NODE_ENV === "production" : parsed.MIKMOK_COOKIE_SECURE === "1",
   remoteSourceSecret: parsed.REMOTE_SOURCE_SECRET?.trim() || parsed.MIKMOK_PASSWORD,
   transcodeEnabled: parsed.TRANSCODE_ENABLED === "1" || parsed.TRANSCODE_ENABLED === "true",
-  allowedMountRoots: parsed.ALLOWED_MOUNT_ROOTS.split(",").map((value) => value.trim()).filter(Boolean)
+  allowedMountRoots: parsed.ALLOWED_MOUNT_ROOTS.split(",").map((value) => value.trim()).filter(Boolean),
+  dbFile: path.resolve(parsed.MIKMOK_DB_PATH ?? path.join(backendDirectory, "data", "mikmok.db")),
+  uploadsDir: path.resolve(parsed.MIKMOK_UPLOADS_DIR ?? path.join(backendDirectory, "uploads"))
 };

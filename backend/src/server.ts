@@ -1,13 +1,13 @@
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
-import { initializeDatabase } from "./db/index.js";
+import { jobService } from "./services/jobs/jobService.js";
 import { jobWorkerService } from "./services/jobs/jobWorker.js";
 import { videoIndexService } from "./services/library/videoIndex.js";
 import { metadataExtractor } from "./services/media/metadataExtractor.js";
 
-initializeDatabase();
-
 async function bootstrap() {
+  jobService.recoverInterruptedJobs();
+
   if (await metadataExtractor.isAvailable()) {
     const repairedVideoIds = videoIndexService.repairLegacyDirectPlaybackCandidates();
 

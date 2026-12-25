@@ -2,29 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { apiRequest } from "../api/client";
-import { formatDurationSeconds, formatPlaybackStatus } from "../i18n";
-import { useUiStore } from "../store/uiStore";
-
-type FavoriteVideo = {
-  durationSeconds: number | null;
-  folderName: string;
-  height: number | null;
-  id: string;
-  mimeType: string;
-  playbackStatus: string;
-  sourceName: string;
-  sourceSize: number;
-  thumbnailSmUrl: string | null;
-  title: string;
-  updatedAt: number;
-  width: number | null;
-};
+import { formatDurationSeconds, formatPlaybackStatus, formatVideoSourceType } from "../i18n";
+import { useUiStore, type FeedVideo } from "../store/uiStore";
 
 export function FavoritesPage() {
   const navigate = useNavigate();
   const favoriteIds = useUiStore((state) => state.favoriteIds);
   const toggleFavoriteId = useUiStore((state) => state.toggleFavoriteId);
-  const [videos, setVideos] = useState<FavoriteVideo[]>([]);
+  const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -35,7 +20,7 @@ export function FavoritesPage() {
       setIsLoading(true);
 
       try {
-        const result = await apiRequest<FavoriteVideo[]>("/videos/feed");
+        const result = await apiRequest<FeedVideo[]>("/videos/feed");
 
         if (!cancelled) {
           setVideos(result);
@@ -61,7 +46,7 @@ export function FavoritesPage() {
 
   const favoriteVideos = useMemo(() => {
     const videoMap = new Map(videos.map((video) => [video.id, video] as const));
-    return favoriteIds.map((favoriteId) => videoMap.get(favoriteId)).filter((video): video is FavoriteVideo => Boolean(video));
+    return favoriteIds.map((favoriteId) => videoMap.get(favoriteId)).filter((video): video is FeedVideo => Boolean(video));
   }, [favoriteIds, videos]);
 
   return (
@@ -114,6 +99,7 @@ export function FavoritesPage() {
               </p>
             </div>
             <div className="folder-video-page__meta">
+              <span className="pill">{formatVideoSourceType(video.sourceType)}</span>
               <span className="pill">{formatPlaybackStatus(video.playbackStatus)}</span>
               <button
                 className="action-chip"

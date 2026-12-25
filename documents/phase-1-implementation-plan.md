@@ -1,9 +1,9 @@
 # Phase 1：实施计划与验收标准
 
 > 日期：2026-12-25  
-> 状态：D1–D4 已确认；实施前仍需确认现有脏工作区的隔离方式  
+> 状态：已在独立 worktree 完成 Phase 1A-1；Phase 1A-2 及后续阶段未开始
 > 设计依据：[phase-1-architecture.md](phase-1-architecture.md)、[phase-1-data-model.md](phase-1-data-model.md)  
-> 当前目标版本：数据库 `user_version=2`
+> 版本目标：完整 Phase 1 为 `user_version=2`；1A-1 已实现并验证 `user_version=1`
 
 ## 1. 需求摘要
 
@@ -55,6 +55,8 @@ git diff -- backend/package.json package-lock.json packaging/fnos docker-compose
 
 **目标：**任何现有 v0 数据库都能可重复、可恢复地升级到已知基线；测试绝不触碰真实数据。
 
+**实施拆分：**1A-1 只完成迁移框架、安全快照、路径隔离和 v0→v1；v1→v2 生命周期字段属于后续 1A-2。以下清单中的 v2 内容仍保留为 1A-2 要求。
+
 **具体改动：**
 
 1. 在 `backend/src/db/migrations.ts` 定义有序迁移：
@@ -68,30 +70,37 @@ git diff -- backend/package.json package-lock.json packaging/fnos docker-compose
 3. 调整 [index.ts](../backend/src/db/index.ts#L34-L151)：保留 `db` / `dbConfig` 导出和现有初始化入口，将建表细节移入迁移器；默认数据库路径不变。
 4. 将 `running jobs → queued` 从 schema 迁移中移出，在 [server.ts](../backend/src/server.ts#L8-L26) 的启动恢复阶段执行一次，保持现有 worker 行为。
 5. 在 [env.ts](../backend/src/config/env.ts#L6-L30) 增加仅用于部署覆盖/测试的 `MIKMOK_DB_PATH`、`MIKMOK_UPLOADS_DIR`；未设置时分别使用当前 `backend/data/mikmok.db` 和 `backend/uploads`。FnOS/Docker 默认配置不改。
-6. 引入 Vitest + Supertest 及 Supertest 类型作为 backend devDependencies；新增 `test` 脚本。安装依赖时保留工作区已有依赖改动，逐行检查 `package-lock.json`。
-7. 建立测试 helper：创建 `mkdtemp` 数据/上传/媒体目录，在导入应用前设置环境变量和 `ALLOWED_MOUNT_ROOTS`，并记录临时 DB 路径断言。禁止使用默认用户数据库作为测试输入。
+6. 1A-1 复用现有 `tsx` 和 Node 内置 `node:test`，未引入原计划的 Vitest/Supertest，也未改 `package-lock.json`；新增 `test` 脚本。后续 API 集成测试确有需要时再评估 Supertest。
+7. 1A-1 测试 helper 为每个用例创建独立 `mkdtemp` 数据库；环境变量测试在独立子进程导入应用模块前设置临时 `MIKMOK_DB_PATH` 和 `MIKMOK_UPLOADS_DIR`。禁止使用默认用户数据库作为测试输入。
 
-**数据库变更：**v0 → v1 → v2；创建 `backend/data/backups/`（仅真实迁移时）。
+**数据库变更：**1A-1 为 v0 → v1；1A-2 再执行 v1 → v2。仅在存在待执行迁移时，在数据库同目录的 `backups/` 创建快照；默认真实路径为 `backend/data/backups/`。
 
 **API 影响：**无。`/api/health` 的 `dbFile` 仍报告实际路径，测试中为临时路径。
 
 **测试范围：**
 
-- 全新空库依次升级到 v2。
-- 包含六表、后期补列的 v0 数据库升级。
-- 只含早期基础字段的 v0 数据库升级。
-- 迁移后 folder/video 行数、ID、路径、播放状态、收藏 JSON、remote source 加密字段和 jobs 完全保留。
-- 重复执行初始化不重复迁移、不重复备份。
-- `user_version > 2` 拒绝启动。
-- 注入 v2 失败时事务回滚，数据库仍为 v1，错误不会被当成成功。
-- 快照通过 `integrity_check`；从快照恢复后关键数据一致。
+1A-1 已自动化覆盖：
+
+- 全新空库初始化到 v1；连续多版本能力通过注入的合成 v2 验证，真实 v2 迁移留待 1A-2。
+- 只含早期 `videos` 字段的 v0，以及已有可空 `playback_status` 的 v0 升级。
+- folder/video 行数、原始列、自定义表/列、ID、路径、收藏 JSON、播放状态、remote source 字段和 jobs 保留。
+- 重复执行迁移和初始化不重复迁移、不重复备份；重复初始化不再恢复 jobs。
+- 高于当前目标 v1 的数据库拒绝启动且不创建快照。
+- 注入合成 v2 失败时事务回滚，数据库仍为 v1，错误不会被当成成功。
+- 快照通过 `integrity_check` 和版本校验；WAL 模式下可独立打开，复制为恢复库后关键数据一致。
+- 子进程验证 `MIKMOK_DB_PATH`、`MIKMOK_UPLOADS_DIR` 和 jobs 启动恢复入口。
+
+1A-2 仍需补充：
+
+- 全新空库依次执行真实 v0→v1、v1→v2，最终 `user_version=2`。
+- 真实 v2 字段回填、索引和失败回滚断言；高版本拒绝阈值届时变为 `>2`。
 
 **验收标准：**
 
-- 测试中的 v0 不再依赖当前开发库；测试结束后真实 `backend/data/mikmok.db` 的修改时间和内容不被测试改变。
-- 所有迁移测试通过，`PRAGMA user_version=2`，六表及原索引存在。
-- 迁移失败后没有半列、半回填的 v2 状态。
-- 至少完成一次“故障库 → 快照恢复”的自动化或有记录的手工演练。
+- 测试中的 v0 不依赖当前开发库；所有数据库、上传目录和恢复演练均位于临时目录。未对真实 `backend/data/mikmok.db` 执行迁移。
+- 1A-1 测试通过后 `PRAGMA user_version=1`，六表、全部必需列及原索引存在；1A-2 完成后目标才改为 `2`。
+- 合成 v2 迁移失败后没有半列、半回填状态；v1 自身的结构/行数校验和 SQLite 完整性检查失败也会回滚。
+- 已自动化完成“快照复制为恢复库 → 只读打开 → 关键数据一致”的演练；真实故障时还需按数据模型第 6.2 节移走当前库及 WAL/SHM。
 
 ### Phase 1B：扫描 diff、缺失与恢复
 
@@ -311,10 +320,18 @@ npm run typecheck
 npm run build
 ```
 
+**1A-1 实际验证（2026-12-25）：**
+
+- `npm test --workspace backend`：10 项通过、0 项失败；测试文件为 `backend/tests/migrator.test.ts` 与 `backend/tests/videosFeed.test.ts`。
+- `npm run typecheck`：后端和前端均通过。
+- `npm run build --workspace backend`：通过；随后完整 `npm run build`（后端 + 前端）也通过。
+- 合成 v0 fixture 的 `user_version=0`；迁移后为 `1`，`integrity_check=ok`、`foreign_key_check=[]`，关键 ID、行数和原始列逐行比对通过。
+- 快照独立只读打开并复制为恢复库验证通过；WAL 已提交数据包含在快照中。测试临时目录在结束后删除，未记录真实凭据。
+
 迁移和恢复证据需记录：
 
 - v0 fixture 的 `user_version`、表行数和关键 ID 校验。
-- 升级后 `user_version=2`、`integrity_check=ok`、`foreign_key_check` 无意外违规。
+- 升级后版本：1A-1 为 `user_version=1`，1A-2 完成后为 `2`；两阶段均要求 `integrity_check=ok`、`foreign_key_check` 无意外违规。
 - 快照文件可独立打开。
 - 扫描测试中旧/新 ID 集合、missing 状态和恢复结果。
 - 测试使用的临时根目录，不记录任何真实远程凭据。

@@ -4,7 +4,7 @@ import { apiRequest } from "../api/client";
 
 export type PlaybackCompletionMode = "next" | "repeat" | "stop";
 
-export type CachedFeedVideo = {
+export type FeedVideo = {
   author: {
     avatarUrl: string | null;
     id: string;
@@ -18,6 +18,7 @@ export type CachedFeedVideo = {
   folderName: string;
   height: number | null;
   id: string;
+  sourceType: "local" | "mytube";
   mimeType: string;
   playbackStatus: string;
   remoteSourceId: string | null;
@@ -58,7 +59,7 @@ const defaultPreferences: UserPreferences = {
 type UiState = {
   activeFeedIndex: number;
   favoriteIds: string[];
-  feedSnapshot: CachedFeedVideo[];
+  feedSnapshot: FeedVideo[];
   feedControlsVisible: boolean;
   hydratePreferences: () => Promise<void>;
   isMuted: boolean;
@@ -69,7 +70,7 @@ type UiState = {
   resumePositionByVideoId: Record<string, number>;
   setActiveFeedIndex: (index: number) => void;
   setFeedControlsVisible: (visible: boolean) => void;
-  setFeedSnapshot: (videos: CachedFeedVideo[]) => void;
+  setFeedSnapshot: (videos: FeedVideo[]) => void;
   setLastActiveVideoId: (videoId: string | null) => void;
   setMuted: (muted: boolean) => void;
   setPlaybackCompletionMode: (mode: PlaybackCompletionMode) => void;

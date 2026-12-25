@@ -7,7 +7,7 @@
 - 当前的项目目标与开发计划请以根目录下的文档为准：
 
   - [roadmap.md](../roadmap.md)：项目定位与总体路线
-  - [phase2-development-plan.md](../phase2-development-plan.md)：Phase 2 实施计划
+  - [phase-2-development-plan.md](../phase-2-development-plan.md)：Phase 2 实施计划
   - [mydouyin-reference-analysis.md](../mydouyin-reference-analysis.md)：技术借鉴分析
 
 ## 目录内容

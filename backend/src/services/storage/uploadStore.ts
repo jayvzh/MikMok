@@ -1,12 +1,11 @@
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import path, { dirname } from "node:path";
+import path from "node:path";
 import { mkdir, rename } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const uploadsRootDirectory = path.resolve(__dirname, "../../../uploads");
+import { env } from "../../config/env.js";
+
+const uploadsRootDirectory = env.uploadsDir;
 const uploadVideosDirectory = path.join(uploadsRootDirectory, "videos");
 const uploadTempDirectory = path.join(uploadsRootDirectory, "tmp");
 const uploadTranscodesDirectory = path.join(uploadsRootDirectory, "transcodes");
